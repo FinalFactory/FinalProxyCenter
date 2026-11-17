@@ -1,0 +1,29 @@
+# systemd unit for the compiled companion (bun run server:build).
+# Install: copy the binary to /usr/local/bin, dist/index.html to /opt/finalproxycenter/public/,
+# put CPA_MANAGEMENT_KEY=... into /etc/finalproxycenter/insights.env (mode 0600), then
+#   systemctl enable --now finalproxycenter-insights
+[Unit]
+Description=FinalProxyCenter insights companion for CLIProxyAPI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=finalproxycenter
+Environment=DATA_DIR=/var/lib/finalproxycenter
+Environment=STATIC_DIR=/opt/finalproxycenter/public
+Environment=CPA_URL=http://127.0.0.1:8317
+Environment=HOST=127.0.0.1
+Environment=PORT=8318
+EnvironmentFile=/etc/finalproxycenter/insights.env
+ExecStart=/usr/local/bin/finalproxycenter-insights
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

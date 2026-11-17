@@ -1,0 +1,35 @@
+# FinalProxyCenter next to an existing CLIProxyAPI container.
+# The companion shares CPA's network namespace, so it reaches CPA (HTTP API and the RESP
+# usage feed) on 127.0.0.1 and CPA treats its management calls as local.
+services:
+  cli-proxy-api:
+    # Keep the CLIProxyAPI service you already run; only the published port 8318 is new.
+    image: ${CPA_IMAGE:?set CPA_IMAGE to your CLIProxyAPI image}
+    restart: unless-stopped
+    ports:
+      - '8317:8317' # CLIProxyAPI
+      - '8318:8318' # FinalProxyCenter (published from this namespace)
+    volumes:
+      - ./cpa/config.yaml:/CLIProxyAPI/config.yaml
+      - ./cpa/auths:/root/.cli-proxy-api
+
+  finalproxycenter:
+    image: finalproxycenter:latest
+    build: ..
+    restart: unless-stopped
+    network_mode: service:cli-proxy-api
+    depends_on:
+      - cli-proxy-api
+    environment:
+      CPA_URL: http://127.0.0.1:8317
+      CPA_MANAGEMENT_KEY: ${CPA_MANAGEMENT_KEY:?set CPA_MANAGEMENT_KEY}
+      # Browsers reach the panel from outside the container, so remote clients must be allowed.
+      # Every API call still needs the management key; put TLS in front for non-LAN use.
+      ALLOW_REMOTE: 'true'
+      QUOTA_INTERVAL_SECONDS: '300'
+      RETENTION_DAYS: '400'
+    volumes:
+      - finalproxycenter-data:/data
+
+volumes:
+  finalproxycenter-data:
