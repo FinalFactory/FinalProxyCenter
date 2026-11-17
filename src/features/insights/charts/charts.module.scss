@@ -1,0 +1,537 @@
+@use '../../../styles/mixins' as *;
+
+/* Shared chart anatomy for the insight pages (mirrors the dashboard ThroughputChart). */
+
+.chart {
+  --chart-height: 220px;
+  --bar-max-width: 24px;
+
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  min-width: 0;
+}
+
+/* ---------- legend ---------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs $spacing-lg;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.legendLabel {
+  @include text-ellipsis;
+  max-width: 220px;
+}
+
+.legendValue {
+  font-weight: 650;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.swatchLine {
+  width: 14px;
+  height: 0;
+  border-top: 2px solid;
+  border-radius: 0;
+  flex: none;
+}
+
+.swatchDashed {
+  border-top-style: dashed;
+}
+
+/* ---------- plot ---------- */
+
+.plot {
+  display: flex;
+  gap: $spacing-sm;
+  padding-top: 8px;
+}
+
+.yAxis {
+  position: relative;
+  width: 48px;
+  height: var(--chart-height);
+  flex: none;
+
+  @include mobile {
+    width: 38px;
+  }
+}
+
+.yTick {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: var(--chart-height);
+}
+
+.gridlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--border-color);
+
+  &:last-child {
+    background: var(--border-primary);
+  }
+}
+
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.columnsDense {
+  gap: 0;
+}
+
+.column {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.stack {
+  position: relative;
+  width: 100%;
+  max-width: var(--bar-max-width);
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  transform-origin: bottom center;
+  transition: filter 120ms ease-out;
+}
+
+.stackAnimated {
+  animation: barGrow 0.42s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: var(--bar-delay, 0ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.columnActive .stack {
+  filter: brightness(1.08);
+}
+
+.columnDimmed .stack {
+  opacity: 0.55;
+}
+
+.segment {
+  display: block;
+  width: 100%;
+  flex: none;
+}
+
+.segmentTop {
+  border-radius: $radius-sm $radius-sm 0 0;
+}
+
+/* 2px surface gap between stacked segments */
+.segmentGap {
+  margin-bottom: 2px;
+}
+
+.columnsDense .segmentTop {
+  border-radius: 1px 1px 0 0;
+}
+
+.columnsDense .segmentGap {
+  margin-bottom: 1px;
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+/* ---------- tooltip ---------- */
+
+.tooltip {
+  --glass-blur: 10px;
+
+  position: absolute;
+  top: 4px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: $spacing-sm $spacing-md;
+  min-width: 150px;
+  max-width: 280px;
+  border-radius: $radius-md;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  box-shadow: var(--shadow-lg);
+  font-size: 12px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  transition:
+    left 200ms var(--ease-out-strong, ease-out),
+    top 200ms var(--ease-out-strong, ease-out),
+    transform 200ms var(--ease-out-strong, ease-out),
+    opacity 150ms ease-out;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 150ms ease-out;
+  }
+}
+
+.tooltipTitle {
+  font-weight: 650;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  span:not(.swatch):not(.swatchLine) {
+    @include text-ellipsis;
+  }
+
+  b {
+    margin-left: auto;
+    padding-left: $spacing-sm;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.tooltipFoot {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- x axis ---------- */
+
+.xAxis {
+  position: relative;
+  height: 16px;
+  margin-left: 56px;
+
+  @include mobile {
+    margin-left: 46px;
+  }
+}
+
+.xTick {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &:first-child {
+    transform: none;
+  }
+
+  &:last-child:not(:first-child) {
+    transform: translateX(-100%);
+  }
+}
+
+/* ---------- table view ---------- */
+
+.tableToggle {
+  font-size: 13px;
+}
+
+.tableScroll {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 5px $spacing-sm;
+    text-align: right;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-primary);
+    color: var(--text-tertiary);
+    font-weight: 600;
+  }
+
+  tbody th[scope='row'] {
+    text-align: left;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+}
+
+/* ---------- bar list ---------- */
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: 7px 10px;
+  border-radius: $radius-md;
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: default;
+  isolation: isolate;
+}
+
+button.barRow {
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out-strong);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--bg-hover);
+  }
+}
+
+.barFill {
+  position: absolute;
+  inset: 3px auto 3px 0;
+  z-index: -1;
+  border-radius: 0 $radius-sm $radius-sm 0;
+  opacity: 0.2;
+  transition: width 300ms var(--ease-out-strong);
+}
+
+.barLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 0;
+  color: var(--text-primary);
+
+  span {
+    @include text-ellipsis;
+  }
+}
+
+.barValue {
+  display: inline-flex;
+  gap: $spacing-sm;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.barShare {
+  min-width: 42px;
+  text-align: right;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* ---------- heatmap ---------- */
+
+.heatmap {
+  display: grid;
+  grid-template-columns: 34px repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  position: relative;
+}
+
+.heatCell {
+  aspect-ratio: 1;
+  min-height: 10px;
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  transition: transform 120ms ease-out;
+
+  &:hover {
+    transform: scale(1.18);
+    outline: 2px solid var(--text-primary);
+    outline-offset: 0;
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.heatRowLabel {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.heatColLabel {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.heatScale {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.heatScaleBar {
+  width: 120px;
+  height: 8px;
+  border-radius: $radius-full;
+  background: linear-gradient(
+    to right,
+    var(--bg-tertiary),
+    color-mix(in oklab, var(--viz-cat-1) 100%, transparent)
+  );
+}
+
+/* ---------- svg line chart ---------- */
+
+.svgWrap {
+  position: relative;
+  width: 100%;
+  height: var(--chart-height);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.svgGrid {
+  stroke: var(--border-color);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.svgBase {
+  stroke: var(--border-primary);
+}
+
+.svgLimit {
+  stroke: var(--viz-failure);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.7;
+}
+
+.svgCrosshair {
+  stroke: var(--text-tertiary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.svgNow {
+  stroke: var(--text-quaternary);
+  stroke-width: 1;
+}
+
+.svgAxisText {
+  font-size: 11px;
+  fill: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleY(0.02);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
