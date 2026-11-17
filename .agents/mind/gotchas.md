@@ -1,0 +1,11 @@
+# Gotchas
+
+- [2026-11-18] CPA v8.0.77 reports the upstream provider key as `source` for API-key credentials; `server/records.ts` masks key-like sources.
+- [2026-11-18] Requests CPA rejects before routing (unknown model → 400) produce no usage record.
+- [2026-11-18] CPA's v8 config puts API-key providers under top-level `api-keys:` (not `upstream:`) and `auth-dir` under `oauth:`; an unknown key is silently ignored.
+- [2026-11-18] CPAMC's api client writes server version to localStorage via the auth store on every response; the server shim must provide storage or the companion crashes on first CPA call.
+- [2026-11-18] `bun test` runs all files in one process: other suites initialise i18next (zh-CN), so locale-dependent tests must pin the language; never install browser globals in-process in tests (spawn a child instead).
+- [2026-11-18] Playwright: `page.goto('#/route')` does not switch CPAMC routes and sidebar links are not clickable at phone width; use `link.dispatchEvent('click')`.
+- [2026-11-18] CPAMC's main content scrolls inside an inner container; full-page screenshots need a tall viewport.
+
+## Archive

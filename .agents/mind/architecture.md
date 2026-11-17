@@ -1,0 +1,10 @@
+# Architecture
+
+- [2026-11-18] Companion (`server/`, Bun) subscribes to CPA's RESP `usage` channel on the API port, drains `/v8/management/observability/usage/queue` after every (re)subscribe, dedupes by execution/request id (INSERT OR IGNORE).
+- [2026-11-18] Limit sampling reuses CPAMC's quota code (`apiCallApi`, `build*QuotaWindows`) with `t` = identity so labels stay i18n keys; samples stored on change or hourly (FinalToken policy).
+- [2026-11-18] SQLite (bun:sqlite, WAL): `requests`, `limit_samples`, `accounts`, `meta`. Cost is computed at query time from the price table so price edits apply to history.
+- [2026-11-18] The companion serves the SPA and proxies all non-`/insights` paths to CPA, so one origin works for CPAMC and insights; the UI also probes a stored custom base.
+- [2026-11-18] Live page: SSE snapshot + request events folded immutably (`applyEvents`), flushed every 250 ms; 16 minutes of per-second buckets client-side.
+- [2026-11-18] Insights number/date formatting uses the UI language (`displayLocale()`), not the browser locale, to avoid mixed separators.
+
+## Archive

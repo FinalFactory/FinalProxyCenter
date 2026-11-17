@@ -67,3 +67,14 @@ Never commit real management keys, provider credentials, auth files, or other se
 Use Conventional Commits, such as `feat(providers): add a provider` or `fix(auth-files): preserve disabled actions`. Keep changes focused. Pull requests should include a summary, linked issue when applicable, backend version/reproduction details for integration work, UI screenshots or notes when relevant, and verification results.
 
 Maintain shared repository guidance in `AGENTS.md`. When updating it, synchronize the local `CLAUDE.md` to identical content if present; `CLAUDE.md` is currently ignored and untracked, so shared guidance must not depend on it. Keep guidance aligned with source and configuration rather than duplicating long implementation details.
+
+## FinalProxyCenter Fork
+
+This repository is the FinalProxyCenter fork (origin: `git.finalfactory.de/FinalFactory/FinalProxyCenter`, GitHub mirror; `upstream`: router-for-me/Cli-Proxy-API-Management-Center). It adds the Live, Analytics, and Limits & Forecast pages plus the insights companion; see `docs/insights.md`. Project memory lives in `.agents/mind/` (read `index.md` first).
+
+- Keep fork code in `server/`, `src/features/{insights,live,analytics,limits}/`, `src/services/api/insights.ts`, `tests/insights*.test.ts`, `deploy/`, and `docs/`. Touch upstream files only for wiring (routes, nav, icons, theme tokens, i18n, package scripts) so `git merge upstream/main` stays cheap.
+- `server/` runs on Bun and reuses CPAMC modules through the `@/` alias (`server/tsconfig.json`); `server/browserShim.ts` provides the inert `window` and in-memory storage those modules need. `bun run verify` includes `server:typecheck`.
+- `src/features/insights/model/` is ported from FinalToken (limit pace, forecasts, day budgets, reset history, pricing); keep it framework-free and shared by server and UI.
+- Never store or display an upstream or client API key: `server/records.ts` fingerprints client keys and masks key-like `source` values. Keep `ALLOW_REMOTE` off by default; proxied management calls look local to CPA.
+- Charts follow the dataviz rules: `--viz-cat-*` tokens in fixed order, colour follows the entity, one axis, a legend for two or more series, and a table view. Format numbers and dates through `src/features/insights/format.ts`, which uses the UI language.
+- On Windows, 12 upstream locale/timezone tests fail; run the authoritative `bun run verify` in `oven/bun:1.4.3` (Linux).

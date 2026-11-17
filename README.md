@@ -34,6 +34,16 @@ From everyday configuration to troubleshooting, keep the essentials close at han
 > [!IMPORTANT]
 > Requires **CLI Proxy API ≥ 8.0.0**; the latest v8 release is recommended. This repository is the management UI, not the proxy — it does not forward traffic. It uses the **v8 Management API** (`/v8/management`) and v8 configuration layout, with no v0 fallback. Plugin resources and custom extensions retain their backend-declared paths.
 
+## FinalProxyCenter additions
+
+This fork adds three pages backed by a small companion service that stores CLI Proxy API usage and limit history:
+
+- **Live**: real-time throughput, tokens, API value and the request stream.
+- **Analytics**: trends from 1 hour to 1 year by model, provider, account, API key or endpoint, a heatmap, latency percentiles, failures, a request explorer and CSV export.
+- **Limits & Forecast**: Claude and Codex subscription windows with pace, a limit forecast, daily budgets and reset history.
+
+Everything else is CPAMC unchanged. Setup, configuration and security notes: [docs/insights.md](docs/insights.md).
+
 ## Quick start
 
 The UI is bundled with [CLI Proxy API](https://github.com/router-for-me/CLIProxyAPI). No separate frontend deployment is needed for the standard setup.
