@@ -59,8 +59,8 @@ For a Debian or Ubuntu host with systemd (an LXC container, a VM or bare metal; 
 
 ```sh
 # First install (as root), from the GitHub releases:
-curl -fsSLO https://github.com/<owner>/FinalProxyCenter/releases/latest/download/install.sh
-bash install.sh --repo <owner>/FinalProxyCenter
+curl -fsSLO https://github.com/FinalFactory/FinalProxyCenter/releases/latest/download/install.sh
+bash install.sh
 
 # Or from a package you copied over (checked against SHA256SUMS in the same folder):
 bash install.sh --file finalproxycenter-1.2.3-linux-x64.tar.gz

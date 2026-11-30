@@ -20,7 +20,7 @@
 # waits for it to report the new version as healthy; otherwise it switches back.
 set -euo pipefail
 
-DEFAULT_REPO=""   # GitHub owner/name of the public release mirror, once it exists
+DEFAULT_REPO="FinalFactory/FinalProxyCenter"   # public GitHub mirror with the releases
 PREFIX=/opt/finalproxycenter
 ETC=/etc/finalproxycenter
 ENV_FILE=$ETC/insights.env
