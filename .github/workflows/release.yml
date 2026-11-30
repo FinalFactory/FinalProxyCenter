@@ -7,6 +7,9 @@ on:
 
 jobs:
   build-and-release:
+    # Releases live on the public GitHub mirror. Gitea (the source of truth) also runs this file
+    # when a tag is pushed there; the mirror then carries the tag to GitHub, which builds it.
+    if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
 
     permissions:
@@ -40,14 +43,13 @@ jobs:
           set -euo pipefail
           current_tag="${GITHUB_REF_NAME}"
           previous_tag="$(git tag --list 'v*' --sort=-v:refname | grep -v "^${current_tag}$" | head -n 1 || true)"
-          if [ -n "${previous_tag}" ]; then
-            range="${previous_tag}..${current_tag}"
-          else
-            range="${current_tag}"
-          fi
-
           : > release-notes.md
-          git log --pretty=format:"- %h %s" "${range}" >> release-notes.md
+          if [ -n "${previous_tag}" ]; then
+            git log --pretty=format:"- %h %s" "${previous_tag}..${current_tag}" >> release-notes.md
+          else
+            # The history before the first tag is the upstream project's; don't list all of it.
+            echo "First FinalProxyCenter release. Install and update: see docs/insights.md." >> release-notes.md
+          fi
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
