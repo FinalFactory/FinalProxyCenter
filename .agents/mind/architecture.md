@@ -7,4 +7,6 @@
 - [2026-11-18] Live page: SSE snapshot + request events folded immutably (`applyEvents`), flushed every 250 ms; 16 minutes of per-second buckets client-side.
 - [2026-11-18] Insights number/date formatting uses the UI language (`displayLocale()`), not the browser locale, to avoid mixed separators.
 
+- [2026-11-30] Our deployment is an LXC container, not Docker: release packages (`scripts/packageRelease.ts`) + `deploy/install.sh` with releases/<v> + `current` symlink, health-checked switch (version in /insights/api/health) and automatic rollback. Version is injected via `--define __FPC_VERSION__`.
+
 ## Archive

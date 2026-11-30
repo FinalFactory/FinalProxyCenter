@@ -53,7 +53,36 @@ docker run -d --name finalproxycenter --network container:cli-proxy-api \
 
 `deploy/docker-compose.yml` shows the same next to a CPA service. Sharing CPA's network namespace keeps CPA's management API local-only.
 
-### Binary / systemd
+### Linux server or LXC container (install script)
+
+For a Debian or Ubuntu host with systemd (an LXC container, a VM or bare metal; x86_64 or aarch64), ideally the same one CPA runs on. Every release ships `install.sh` and a package per architecture (compiled companion, panel, systemd unit, settings template) with `SHA256SUMS`.
+
+```sh
+# First install (as root), from the GitHub releases:
+curl -fsSLO https://github.com/<owner>/FinalProxyCenter/releases/latest/download/install.sh
+bash install.sh --repo <owner>/FinalProxyCenter
+
+# Or from a package you copied over (checked against SHA256SUMS in the same folder):
+bash install.sh --file finalproxycenter-1.2.3-linux-x64.tar.gz
+```
+
+The first run installs and enables the service but does not start it. Put the management key into `/etc/finalproxycenter/insights.env` (and `HOST=0.0.0.0` plus `ALLOW_REMOTE=true` to open the panel from your LAN), then `systemctl start finalproxycenter-insights`.
+
+| Task | Command |
+| --- | --- |
+| Update to the latest release | `finalproxycenter-update` |
+| Update to a specific release | `finalproxycenter-update --version v1.2.3` |
+| Install a copied package | `finalproxycenter-update --file <package>.tar.gz` |
+| Go back to the previous release | `finalproxycenter-update --rollback` |
+| Status and log | `systemctl status finalproxycenter-insights`, `journalctl -u finalproxycenter-insights -f` |
+
+An update verifies the checksum, checks that the new binary runs on this host, switches `/opt/finalproxycenter/current`, restarts the service and waits until it reports the new version as healthy. If it does not, it switches back to the release that was running and exits with an error. Settings in `/etc/finalproxycenter/insights.env` and the database in `/var/lib/finalproxycenter` are never touched; the newest three releases stay in `/opt/finalproxycenter/releases`.
+
+The unit runs as an unprivileged dynamic user with a read-only system. In an unprivileged Proxmox container that needs the container feature `nesting=1` (the default for new containers); without it the service fails with `226/NAMESPACE`.
+
+To remove it: `systemctl disable --now finalproxycenter-insights`, then delete `/etc/systemd/system/finalproxycenter-insights.service`, `/usr/local/sbin/finalproxycenter-update` and `/opt/finalproxycenter` (and `/etc/finalproxycenter` and `/var/lib/private/finalproxycenter` to drop the settings and history).
+
+### From source
 
 ```sh
 bun install --frozen-lockfile
@@ -61,7 +90,19 @@ bun run build && bun run server:build      # dist/index.html + dist-server/final
 CPA_MANAGEMENT_KEY=… STATIC_DIR=dist ./dist-server/finalproxycenter-insights
 ```
 
-`deploy/finalproxycenter-insights.service` is a hardened systemd unit for the binary.
+`bun run package v1.2.3` builds the release assets into `release/` (the release workflow runs the same command on a `v*` tag).
+
+## Running next to the original panel
+
+The companion does not replace anything in CPA, so you can try it while CPA keeps serving the original panel at `http://<cpa-host>:8317/management.html`:
+
+1. Install the companion on CPA's host (see above) and open `http://<host>:8318/`. Both panels use the same management key and edit the same CPA configuration; avoid saving the configuration from both at once.
+2. The original panel does not read CPA's usage queue, so it does not take records away from the companion. Stop any other tool that polls `/v8/management/observability/usage/queue`.
+3. When you are happy, turn the original panel off in CPA's configuration: `management.disable-control-panel: true`. CPA's API port stays as it is (clients keep using it); only the panel moves to the companion's port. Point bookmarks or the reverse-proxy host for the panel at port 8318.
+
+Do not route the API traffic (`/v1/...`) through the companion: it would sit in the request path and CPA would see every client as local.
+
+Alternatively (not tested yet), CPA can serve this panel itself from its own port: set `management.panel-github-repository` to the GitHub repository with the FinalProxyCenter releases. The Live, Analytics and Limits pages then ask once for the companion address.
 
 ### Configuration
 

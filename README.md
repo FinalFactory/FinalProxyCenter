@@ -42,7 +42,7 @@ This fork adds three pages backed by a small companion service that stores CLI P
 - **Analytics**: trends from 1 hour to 1 year by model, provider, account, API key or endpoint, a heatmap, latency percentiles, failures, a request explorer and CSV export.
 - **Limits & Forecast**: Claude and Codex subscription windows with pace, a limit forecast, daily budgets and reset history.
 
-Everything else is CPAMC unchanged. Setup, configuration and security notes: [docs/insights.md](docs/insights.md).
+Everything else is CPAMC unchanged. Install and update on a Linux server or LXC container with the release `install.sh` (checksum-verified, health-checked, automatic rollback), or run the Docker image. Setup, configuration and security notes: [docs/insights.md](docs/insights.md).
 
 ## Quick start
 
