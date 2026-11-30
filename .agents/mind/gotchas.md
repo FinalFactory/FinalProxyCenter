@@ -9,5 +9,6 @@
 - [2026-11-18] CPAMC's main content scrolls inside an inner container; full-page screenshots need a tall viewport.
 
 - [2026-11-30] Packaging on Windows: Git Bash GNU tar reads `D:\...` as a remote host (use relative paths), and Windows tarballs lose exec bits (the installer chmods). Unprivileged Proxmox LXC needs `nesting=1` for the unit sandboxing (226/NAMESPACE otherwise).
+- [2026-11-30] Gitea 1.27's API rejects SSH push mirrors (`git@…` "Invalid Url", `ssh://` "Invalid mirror protocol"); use HTTPS + token. Gitea Actions also runs `.github/workflows`, so GitHub-only jobs need `if: github.server_url == 'https://github.com'`. `tea` hangs without `</dev/null`.
 
 ## Archive
