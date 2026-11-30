@@ -1,0 +1,16 @@
+# Secret scanning (gitleaks 8.21): the default rules plus the known non-secrets below.
+# Used by .githooks/pre-commit and the CI "secrets" job. Allowlist exact lines, never whole files.
+title = "FinalProxyCenter"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known non-secrets"
+regexTarget = "line"
+regexes = [
+  # Fake client key in the usage-record test fixture.
+  '''api_key: 'sk-test-0123456789',''',
+  # Upstream: alphabet for generating new client keys.
+  '''API_KEY_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';''',
+]

@@ -38,4 +38,14 @@ settings.local.json
 # Insights companion
 dist-server
 /release
+
+# Settings, keys and databases never belong in git
+.env
+.env.*
+*.env
+!*.env.example
+*.sqlite
+*.sqlite-*
+*.pem
+*.key
 /data
