@@ -43,7 +43,7 @@ REPO=""
 FORCE=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --version|--file|--repo) [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value" ;;
+    --version|--file|--repo) if [ $# -lt 2 ] || [ -z "$2" ]; then die "$1 needs a value"; fi ;;
   esac
   case "$1" in
     --version) REQUESTED="$2"; shift 2 ;;
@@ -80,7 +80,7 @@ current_version() {
   basename "$(readlink "$PREFIX/current")"
 }
 
-previous_version() { [ -f "$PREFIX/.previous" ] && cat "$PREFIX/.previous" || true; }
+previous_version() { if [ -f "$PREFIX/.previous" ]; then cat "$PREFIX/.previous"; fi; }
 
 host_arch() {
   case "$(uname -m)" in
@@ -261,7 +261,7 @@ prune_releases() {
 }
 
 do_install() {
-  local current target changed=0
+  local current target changed=0 old_previous=""
   check_libc
   current=$(current_version)
   if [ -n "$FILE" ]; then
@@ -292,13 +292,24 @@ do_install() {
       [ "$PACKAGE_VERSION" = "$target" ] || die "package contains $PACKAGE_VERSION, expected $target"
     fi
     stage_release "$target"
+    old_previous=$(previous_version)
     if [ -n "$current" ] && [ "$current" != "$target" ]; then printf '%s\n' "$current" > "$PREFIX/.previous"; fi
     switch_to "$target"
     changed=1
-    log "${current:+updated $current → }installed $target"
+    if [ -n "$current" ]; then log "updated $current -> $target"; else log "installed $target"; fi
   fi
   install_host_files
-  start_service "$target" "$( [ "$changed" = 1 ] && [ "$current" != "$target" ] && echo "$current" || true)" "$changed"
+  local rollback_to=""
+  if [ "$changed" = 1 ] && [ "$current" != "$target" ]; then rollback_to="$current"; fi
+  if ! start_service "$target" "$rollback_to" "$changed"; then
+    # restart_and_check switched back to $current; restore the rollback history and drop the
+    # release that failed so `--rollback` never lands on it.
+    if [ -n "$rollback_to" ] && [ "$(current_version)" = "$rollback_to" ]; then
+      if [ -n "$old_previous" ]; then printf '%s\n' "$old_previous" > "$PREFIX/.previous"; else rm -f "$PREFIX/.previous"; fi
+      rm -rf "${PREFIX:?}/releases/$target"
+    fi
+    exit 1
+  fi
   prune_releases
 }
 
@@ -306,11 +317,13 @@ do_rollback() {
   local current previous
   current=$(current_version)
   previous=$(previous_version)
-  [ -n "$previous" ] && [ -d "$PREFIX/releases/$previous" ] || die "no previous release to roll back to"
+  if [ -z "$previous" ] || [ ! -d "$PREFIX/releases/$previous" ]; then
+    die "no previous release to roll back to"
+  fi
   [ "$previous" != "$current" ] || die "already on $previous"
   switch_to "$previous"
   printf '%s\n' "$current" > "$PREFIX/.previous"
-  log "switched $current → $previous"
+  log "switched $current -> $previous"
   install_host_files
   start_service "$previous" "$current" 1
 }

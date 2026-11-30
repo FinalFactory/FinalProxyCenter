@@ -8,7 +8,8 @@ COPY . .
 ARG VERSION=dev
 ENV VERSION=${VERSION}
 RUN bun run build \
-  && bun run server:build \
+  && bun build server/main.ts --compile --minify --define "__FPC_VERSION__=\"${VERSION#v}\"" \
+    --outfile dist-server/finalproxycenter-insights \
   && mkdir -p /out/public \
   && cp dist/index.html /out/public/index.html \
   && cp dist-server/finalproxycenter-insights /out/finalproxycenter-insights

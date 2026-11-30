@@ -32,16 +32,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build all-in-one HTML
-        run: bun run build
-        env:
-          VERSION: ${{ github.ref_name }}
-
-      - name: Prepare release assets
-        run: |
-          cd dist
-          mv index.html management.html
-          ls -lh management.html
+      - name: Build release assets
+        run: bun run package "${GITHUB_REF_NAME}"
 
       - name: Generate release notes
         run: |
@@ -58,11 +50,11 @@ jobs:
           git log --pretty=format:"- %h %s" "${range}" >> release-notes.md
 
       - name: Create Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          files: dist/management.html
+          files: release/*
           body_path: release-notes.md
           draft: false
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -37,4 +37,5 @@ settings.local.json
 
 # Insights companion
 dist-server
+/release
 /data

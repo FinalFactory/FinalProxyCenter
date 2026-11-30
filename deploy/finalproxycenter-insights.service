@@ -1,7 +1,6 @@
-# systemd unit for the compiled companion (bun run server:build).
-# Install: copy the binary to /usr/local/bin, dist/index.html to /opt/finalproxycenter/public/,
-# put CPA_MANAGEMENT_KEY=... into /etc/finalproxycenter/insights.env (mode 0600), then
-#   systemctl enable --now finalproxycenter-insights
+# systemd unit for the FinalProxyCenter insights companion.
+# Installed and kept up to date by deploy/install.sh; settings live in
+# /etc/finalproxycenter/insights.env (values there override the defaults below).
 [Unit]
 Description=FinalProxyCenter insights companion for CLIProxyAPI
 After=network-online.target
@@ -12,18 +11,23 @@ Type=simple
 DynamicUser=yes
 StateDirectory=finalproxycenter
 Environment=DATA_DIR=/var/lib/finalproxycenter
-Environment=STATIC_DIR=/opt/finalproxycenter/public
+Environment=STATIC_DIR=/opt/finalproxycenter/current/public
 Environment=CPA_URL=http://127.0.0.1:8317
 Environment=HOST=127.0.0.1
 Environment=PORT=8318
 EnvironmentFile=/etc/finalproxycenter/insights.env
-ExecStart=/usr/local/bin/finalproxycenter-insights
+ExecStart=/opt/finalproxycenter/current/finalproxycenter-insights
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+# DynamicUser/ProtectSystem need mount namespaces. In an unprivileged Proxmox LXC container
+# that requires the container feature "nesting=1" (the default for new containers); without it
+# the service fails with status 226/NAMESPACE.
 
 [Install]
 WantedBy=multi-user.target
