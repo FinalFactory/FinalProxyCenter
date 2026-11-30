@@ -1,21 +1,19 @@
 <div align="center">
 
-<img src="./logo.jpg" alt="CLI Proxy API" width="144">
+<img src="./docs/assets/logo.svg" alt="FinalProxyCenter" width="128">
 
-# CLI Proxy API Management Center
+# FinalProxyCenter
 
-**Your proxy, at a glance. Your configuration, in control.**
+**Live usage, analytics and limit forecasts for CLI Proxy API, plus the full management center.**
 
-A lightweight Web UI for CLI Proxy API.<br>
-Manage providers, credentials, quotas, and logs — from a single HTML file.
+Final Factory's fork of [CLI Proxy API Management Center](https://github.com/router-for-me/Cli-Proxy-API-Management-Center).<br>
+It keeps everything CPAMC does and adds Live, Analytics and Limits & Forecast pages, backed by a small companion service.
 
 [![Backend: v8](https://img.shields.io/badge/Backend-v8-5865F2?style=flat-square)](https://github.com/router-for-me/CLIProxyAPI)
-[![Single-file build](https://img.shields.io/badge/Build-single_HTML-0F766E?style=flat-square)](#deployment)
+[![Releases](https://img.shields.io/github/v/release/FinalFactory/FinalProxyCenter?style=flat-square&label=Release&color=0F766E)](https://github.com/FinalFactory/FinalProxyCenter/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
-**English** · [简体中文](README_CN.md)
-
-[Get started](#quick-start) · [Features](#features) · [Development](#development) · [Releases](https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases)
+[What it adds](#finalproxycenter-additions) · [Install and update](docs/insights.md#linux-server-or-lxc-container-install-script) · [Get started](#quick-start) · [Development](#development) · [Releases](https://github.com/FinalFactory/FinalProxyCenter/releases)
 
 </div>
 
