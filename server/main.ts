@@ -23,10 +23,19 @@ function loadPrices(file: string | null): PriceTable {
   return { ...DEFAULT_PRICES, ...custom };
 }
 
+// The installer runs this before switching releases to prove the binary starts on the host.
+if (process.argv.includes('--version')) {
+  console.log(VERSION);
+  process.exit(0);
+}
+
 // Container health probe (the runtime image has no curl): exit 0 when the local server answers.
 if (process.argv.includes('--healthcheck')) {
   const port = Number(process.env.PORT) || 8318;
-  const healthy = await fetch(`http://127.0.0.1:${port}/insights/api/health`, {
+  const host = process.env.HOST?.trim();
+  const probeHost =
+    !host || host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host.includes(':') ? `[${host}]` : host;
+  const healthy = await fetch(`http://${probeHost}:${port}/insights/api/health`, {
     signal: AbortSignal.timeout(4000),
   }).then(
     (response) => response.ok,

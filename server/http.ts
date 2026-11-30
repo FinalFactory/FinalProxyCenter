@@ -22,7 +22,9 @@ import { buildLimits } from './limits';
 import type { QuotaSampler } from './quotaSampler';
 import { whereClause, type InsightsStore } from './store';
 
-export const VERSION = '1.0.0';
+declare const __FPC_VERSION__: string | undefined;
+/** Release builds inject the version (`bun build --define`); runs from source report `dev`. */
+export const VERSION = typeof __FPC_VERSION__ === 'string' ? __FPC_VERSION__ : 'dev';
 const LIVE_WINDOW_MS = 15 * 60_000;
 const MAX_RANGE_MS = 400 * DAY_MS;
 const HEARTBEAT_MS = 15_000;
