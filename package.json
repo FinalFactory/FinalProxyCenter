@@ -17,7 +17,8 @@
     "server:start": "bun server/main.ts",
     "server:typecheck": "tsc -p server/tsconfig.json --noEmit",
     "server:build": "bun build server/main.ts --compile --minify --outfile dist-server/finalproxycenter-insights",
-    "package": "bun scripts/packageRelease.ts"
+    "package": "bun scripts/packageRelease.ts",
+    "demo": "bun scripts/demo/main.ts"
   },
   "dependencies": {
     "@codemirror/lang-yaml": "^6.1.3",

@@ -9,5 +9,6 @@
 
 - [2026-11-30] Our deployment is an LXC container, not Docker: release packages (`scripts/packageRelease.ts`) + `deploy/install.sh` with releases/<v> + `current` symlink, health-checked switch (version in /insights/api/health) and automatic rollback. Version is injected via `--define __FPC_VERSION__`.
 - [2026-11-30] Gitea is the source of truth; a Gitea push mirror (HTTPS, fine-grained token: Contents + Workflows write, sync on commit + 8h) force-copies all branches and tags to public GitHub `FinalFactory/FinalProxyCenter`. Never commit on GitHub; release = push a `v*` tag to Gitea, GitHub Actions builds it.
+- [2026-11-30] `bun run demo` (`scripts/demo/`): the real companion (unchanged child process) against a fake CPA that multiplexes RESP + HTTP on one port; a seeded deterministic simulation feeds both the 35-day history seed and live traffic, and its per-account ledger drives the Claude/Codex usage payloads. README screenshots (`docs/screenshots/`) come from it.
 
 ## Archive
