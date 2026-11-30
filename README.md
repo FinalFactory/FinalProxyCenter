@@ -13,7 +13,7 @@ It keeps everything CPAMC does and adds Live, Analytics and Limits & Forecast pa
 [![Releases](https://img.shields.io/github/v/release/FinalFactory/FinalProxyCenter?style=flat-square&label=Release&color=0F766E)](https://github.com/FinalFactory/FinalProxyCenter/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
-[What it adds](#finalproxycenter-additions) · [Install and update](docs/insights.md#linux-server-or-lxc-container-install-script) · [Get started](#quick-start) · [Development](#development) · [Releases](https://github.com/FinalFactory/FinalProxyCenter/releases)
+[What it adds](#finalproxycenter-additions) · [Screenshots](#screenshots) · [Install and update](docs/insights.md#linux-server-or-lxc-container-install-script) · [Get started](#quick-start) · [Development](#development) · [Releases](https://github.com/FinalFactory/FinalProxyCenter/releases)
 
 </div>
 
@@ -41,6 +41,35 @@ This fork adds three pages backed by a small companion service that stores CLI P
 - **Limits & Forecast**: Claude and Codex subscription windows with pace, a limit forecast, daily budgets and reset history.
 
 Everything else is CPAMC unchanged. Install and update on a Linux server or LXC container with the release `install.sh` (checksum-verified, health-checked, automatic rollback), or run the Docker image. Setup, configuration and security notes: [docs/insights.md](docs/insights.md).
+
+### Screenshots
+
+These show the [demo](#try-the-demo), with simulated accounts and traffic.
+
+**Live**: requests as they arrive, with throughput, tokens and API value per second.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/live-dark.png">
+  <img src="docs/screenshots/live-light.png" alt="Live page with throughput charts and the request stream">
+</picture>
+
+**Analytics**: a week of usage by model, with latency percentiles, failures and the request explorer.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/analytics-dark.png">
+  <img src="docs/screenshots/analytics-light.png" alt="Analytics page showing a week of usage by model">
+</picture>
+
+**Limits & Forecast**: subscription windows with pace, forecast, daily budget and reset history.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/limits-dark.png">
+  <img src="docs/screenshots/limits-light.png" alt="Limits and Forecast page with Claude and Codex accounts">
+</picture>
+
+### Try the demo
+
+`bun run demo` starts the panel and the companion on simulated data. You need no CLI Proxy API and no accounts. It seeds five weeks of history for two Claude and two Codex subscriptions plus an API-key provider, then keeps producing live traffic. Open `http://127.0.0.1:18318/` and sign in with the management key `demo`. Only the Live, Analytics and Limits pages have data. The simulated CPA implements only what those pages need, so the other pages stay mostly empty. Details: [docs/insights.md](docs/insights.md#demo-with-simulated-data).
 
 ## Quick start
 
@@ -127,6 +156,7 @@ Open `http://localhost:5173` and connect to your backend instance.
 | `bun run dev` | Start the Vite dev server |
 | `bun run build` | TypeScript compilation + production build |
 | `bun run preview` | Serve the build locally |
+| `bun run demo` | Run the panel and companion on simulated data ([details](docs/insights.md#demo-with-simulated-data)) |
 | `bun run test` | Run Bun tests |
 | `bun run lint` | Run ESLint; warnings are not treated as failures |
 | `bun run type-check` | Run `tsc --noEmit` |

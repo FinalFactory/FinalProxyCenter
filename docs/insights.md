@@ -92,6 +92,32 @@ CPA_MANAGEMENT_KEY=… STATIC_DIR=dist ./dist-server/finalproxycenter-insights
 
 `bun run package v1.2.3` builds the release assets into `release/` (the release workflow runs the same command on a `v*` tag).
 
+### Demo with simulated data
+
+```sh
+bun install --frozen-lockfile
+bun run demo        # panel: http://127.0.0.1:18318/, management key: demo
+```
+
+The demo runs the real companion against a simulated CLI Proxy API (`scripts/demo/`). No CPA, accounts or keys are involved.
+
+- **History:** it seeds a fresh database with 35 days of history:
+  - two Claude and two Codex subscriptions, with 5-hour and weekly limits;
+  - an API-key provider and four client keys;
+  - a working-hours rhythm and occasional failures.
+
+  The data is deterministic, so screenshots can be reproduced.
+- **Live traffic:** the simulated CPA keeps publishing traffic on its RESP usage feed. It also answers the Claude and Codex usage calls that the limit sampler makes.
+- **Pages:** only Live, Analytics and Limits have data. The simulated CPA implements only what those pages need, so the other pages stay mostly empty or show errors.
+- **Options:**
+  - `--port 18318`: the panel.
+  - `--cpa-port 18317`: the simulated CPA.
+  - `--host 127.0.0.1`.
+  - `--days 35`.
+  - `--data <dir>`: the data directory.
+- **Data directory:** it defaults to `finalproxycenter-demo` in the system temp folder and is recreated on every start. The demo only deletes a directory that it created itself.
+- **Build:** it builds `dist/` first if that folder is missing.
+
 ## Running next to the original panel
 
 The companion does not replace anything in CPA, so you can try it while CPA keeps serving the original panel at `http://<cpa-host>:8317/management.html`:
