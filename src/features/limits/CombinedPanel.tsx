@@ -9,6 +9,7 @@ import type {
   CombinedWindow,
 } from '@/features/insights/model/combinedForecast';
 import styles from '@/features/insights/insights.module.scss';
+import { planLabel } from './planLabel';
 import { windowTitle } from './windowTitle';
 import limitStyles from './limits.module.scss';
 
@@ -20,20 +21,16 @@ interface CombinedPanelProps {
 
 const toneOf = (used: number) => (used >= 90 ? 'critical' : used >= 70 ? 'warning' : 'good');
 
-/** The quota page's plan label: `claude_quota.plan_max20`, `codex_quota.plan_pro` and so on. */
-const planLabelKey = (provider: CombinedWindow['provider'], plan: string) =>
-  provider === 'claude' ? `claude_quota.${plan}` : `codex_quota.plan_${plan}`;
-
 /** One limit forecast over every account of a provider that has it. */
 export function CombinedPanel({ combined, now, zone }: CombinedPanelProps) {
   const { t } = useTranslation();
   const { accounts, used, average, recent, history, horizon, lengthMs } = combined;
   const title = windowTitle(t, combined);
   const verdict = average ?? recent;
-  const planLabel = (account: CombinedAccount) =>
+  const planOf = (account: CombinedAccount) =>
     account.plan === null
       ? t('insights.limits.plan_unknown')
-      : t(planLabelKey(combined.provider, account.plan), { defaultValue: account.plan });
+      : planLabel(t, combined.provider, account.plan);
   const nextReset = accounts
     .map((account) => account.resetsAt)
     .filter((reset): reset is number => reset !== null && reset > now)
@@ -221,7 +218,7 @@ export function CombinedPanel({ combined, now, zone }: CombinedPanelProps) {
             {accounts.map((account) => (
               <tr key={account.authIndex}>
                 <td className={styles.left}>{account.name}</td>
-                <td className={styles.left}>{planLabel(account)}</td>
+                <td className={styles.left}>{planOf(account)}</td>
                 <td className={styles.strong}>{formatPct(account.share)}</td>
                 <td>{formatPct(account.usedPercent)}</td>
                 <td>

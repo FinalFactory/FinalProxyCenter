@@ -8,6 +8,9 @@ import {
 } from '../src/features/insights/model/combinedForecast';
 import type { LimitWindow } from '../src/features/insights/model/limitWindow';
 import { planKey, planShares } from '../src/features/insights/model/planWeights';
+import { planLabel } from '../src/features/limits/planLabel';
+import en from '../src/i18n/locales/en.json';
+import type { TFunction } from 'i18next';
 import { at, D, H, W } from './insightsFixtures';
 
 const now = at('2026-10-14T12:00:00Z');
@@ -40,6 +43,26 @@ describe('plan shares', () => {
     expect(planShares('claude', ['plan_max20', 'plan_team'])).toBeNull();
     expect(planShares('claude', ['plan_max20', 'constructor'])).toBeNull();
     expect(planShares('codex', ['plus', 'pro'])).toBeNull();
+  });
+});
+
+describe('plan labels', () => {
+  /** Looks keys up in the English locale, like i18next with a default value. */
+  const t = ((key: string, options?: { defaultValue?: string }) => {
+    const value = key.split('.').reduce<unknown>(
+      (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+      en
+    );
+    return typeof value === 'string' ? value : (options?.defaultValue ?? key);
+  }) as unknown as TFunction;
+
+  test('stored plans read like the quota page, unknown ones stay as stored', () => {
+    expect(planLabel(t, 'claude', 'plan_max20')).toBe('Max 20x');
+    expect(planLabel(t, 'claude', 'plan_max5')).toBe('Max 5x');
+    expect(planLabel(t, 'codex', 'pro')).toBe('Pro 200');
+    expect(planLabel(t, 'codex', 'Pro-Max')).toBe('Pro 500');
+    expect(planLabel(t, 'claude', 'max')).toBe('max');
+    expect(planLabel(t, 'openrouter', 'plan_max20')).toBe('plan_max20');
   });
 });
 

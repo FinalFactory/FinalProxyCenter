@@ -8,6 +8,7 @@ import { browserTimeZone, formatSpan, formatTime } from '@/features/insights/for
 import type { CombinedWindow } from '@/features/insights/model/combinedForecast';
 import type { LimitsResponse } from '@/features/insights/model/contracts';
 import { CombinedPanel } from './CombinedPanel';
+import { planLabel } from './planLabel';
 import { WindowPanel } from './WindowPanel';
 import styles from '@/features/insights/insights.module.scss';
 import limitStyles from './limits.module.scss';
@@ -157,7 +158,9 @@ function LimitsView({ connection }: { connection: Connection }) {
               <h2 className={limitStyles.accountName}>{account.name}</h2>
               <div className={styles.meta}>
                 <span className={styles.pill}>{account.provider}</span>
-                {account.plan && <span className={styles.pill}>{account.plan}</span>}
+                {account.plan && (
+                  <span className={styles.pill}>{planLabel(t, account.provider, account.plan)}</span>
+                )}
                 {account.email && account.email !== account.name && <span>{account.email}</span>}
                 {account.lastSample && (
                   <span title={formatTime(account.lastSample, zone, 'full')}>
