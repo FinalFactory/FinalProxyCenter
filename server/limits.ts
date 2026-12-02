@@ -6,6 +6,7 @@ import type {
   WindowInsight,
 } from '@/features/insights/model/contracts';
 import { DAY_MS } from '@/features/insights/model/calendar';
+import { combineWindows, type CombinedInput } from '@/features/insights/model/combinedForecast';
 import {
   analyzeLimit,
   averageUseAtReset,
@@ -82,12 +83,17 @@ export function buildLimits(
 ): LimitsResponse {
   const since = now - HISTORY_MS;
   const accounts: AccountLimits[] = [];
+  const combinable = new Map<string, CombinedInput[]>();
   for (const account of store.accounts()) {
     if (account.disabled && account.lastSample === null) continue;
     const latest = store.latestWindows(account.authIndex);
     if (latest.length === 0) continue;
     const samples = store.limitSamples(account.authIndex, since);
     const tokenPoints = store.tokenHours(account.authIndex, since);
+    const dataSince = tokenPoints.reduce(
+      (earliest, point) => Math.min(earliest, point.time),
+      samples[0]?.sampleTime ?? now
+    );
     const windows: WindowInsight[] = latest.map((stored) => {
       const { labelKey } = stored;
       const window: LimitWindow = {
@@ -111,6 +117,26 @@ export function buildLimits(
               .aggregate(whereClause(start, now, { account: account.authIndex }), null)
               .filter((row) => windowMatchesModel(window, row.model))
           : [];
+      const history = isLong
+        ? resetHistory(window, series, tokenPoints, prices, Number.NEGATIVE_INFINITY, now, tz)
+        : null;
+      if (history) {
+        const inputs = combinable.get(seriesKey(window)) ?? [];
+        inputs.push({
+          authIndex: account.authIndex,
+          name: account.name,
+          window,
+          labelKey,
+          samples: series,
+          tokens: tokenPoints,
+          measured: history.instances.map((row) => ({
+            tokens: row.tokens,
+            used: finalPoint(row).used,
+          })),
+          dataSince,
+        });
+        combinable.set(seriesKey(window), inputs);
+      }
       return {
         key: `${account.authIndex}|${seriesKey(window)}`,
         window,
@@ -129,11 +155,7 @@ export function buildLimits(
           scale,
         })),
         days: estimate?.days ?? null,
-        resets: isLong
-          ? summarizeResets(
-              resetHistory(window, series, tokenPoints, prices, Number.NEGATIVE_INFINITY, now, tz)
-            )
-          : null,
+        resets: history ? summarizeResets(history) : null,
         usage: start !== null ? totalsOf(usageRows, prices) : emptyTotals(),
       };
     });
@@ -153,5 +175,14 @@ export function buildLimits(
       windows,
     });
   }
-  return { generatedAt: now, tz, accounts, quota };
+  const combined = [...combinable.values()]
+    .map((inputs) => combineWindows(inputs, now))
+    .filter((window) => window !== null)
+    .sort(
+      (a, b) =>
+        a.provider.localeCompare(b.provider) ||
+        Number(windowFamily(a.window) !== null) - Number(windowFamily(b.window) !== null) ||
+        a.key.localeCompare(b.key)
+    );
+  return { generatedAt: now, tz, accounts, combined, quota };
 }

@@ -718,7 +718,7 @@ export function timeAtLimit(row: ResetInstance): number {
   return reached !== null && row.end > reached ? row.end - reached : 0;
 }
 
-function median(values: number[]): number | null {
+export function median(values: number[]): number | null {
   const sorted = [...values].sort((a, b) => a - b);
   const n = sorted.length;
   return n === 0 ? null : (sorted[Math.floor((n - 1) / 2)] + sorted[Math.floor(n / 2)]) / 2;

@@ -10,6 +10,7 @@ import type {
   ResetValue,
   WindowDays,
 } from './limitAnalysis';
+import type { CombinedWindow } from './combinedForecast';
 import type { LimitWindow, PaceResult } from './limitWindow';
 import type { TokenCounts } from './tokens';
 
@@ -241,6 +242,8 @@ export interface LimitsResponse {
   generatedAt: number;
   tz: string;
   accounts: AccountLimits[];
+  /** Long windows shared by two or more accounts of one provider, forecast together. */
+  combined: CombinedWindow[];
   quota: FeedStatus['quota'];
 }
 

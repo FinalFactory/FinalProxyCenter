@@ -5,7 +5,9 @@ import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { insightsApi, type Connection } from '@/services/api/insights';
 import { InsightsGate } from '@/features/insights/components/InsightsGate';
 import { browserTimeZone, formatSpan, formatTime } from '@/features/insights/format';
+import type { CombinedWindow } from '@/features/insights/model/combinedForecast';
 import type { LimitsResponse } from '@/features/insights/model/contracts';
+import { CombinedPanel } from './CombinedPanel';
 import { WindowPanel } from './WindowPanel';
 import styles from '@/features/insights/insights.module.scss';
 import limitStyles from './limits.module.scss';
@@ -66,6 +68,14 @@ function LimitsView({ connection }: { connection: Connection }) {
   };
 
   const quota = data?.quota;
+  const combinedByProvider = useMemo(() => {
+    const groups = new Map<string, CombinedWindow[]>();
+    // An older companion does not send combined windows.
+    for (const combined of data?.combined ?? []) {
+      groups.set(combined.provider, [...(groups.get(combined.provider) ?? []), combined]);
+    }
+    return [...groups.entries()];
+  }, [data]);
 
   return (
     <div className={styles.page}>
@@ -115,6 +125,30 @@ function LimitsView({ connection }: { connection: Connection }) {
           <p>{t('insights.limits.empty_description')}</p>
         </section>
       )}
+
+      {combinedByProvider.map(([provider, windows]) => (
+        <section key={`combined-${provider}`} className={limitStyles.account}>
+          <header className={limitStyles.accountHeader}>
+            <div className={styles.titleBlock}>
+              <h2 className={limitStyles.accountName}>
+                {t('insights.limits.combined_title', { provider })}
+              </h2>
+              <div className={styles.meta}>
+                <span className={styles.pill}>
+                  {t('insights.limits.combined_accounts', {
+                    count: Math.max(...windows.map((window) => window.accounts.length)),
+                  })}
+                </span>
+              </div>
+            </div>
+          </header>
+          <div className={limitStyles.windows}>
+            {windows.map((combined) => (
+              <CombinedPanel key={combined.key} combined={combined} now={now} zone={zone} />
+            ))}
+          </div>
+        </section>
+      ))}
 
       {data?.accounts.map(({ account, windows }) => (
         <section key={account.authIndex} className={limitStyles.account}>

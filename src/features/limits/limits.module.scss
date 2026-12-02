@@ -93,6 +93,22 @@
   box-shadow: 0 0 0 2px var(--bg-primary);
 }
 
+/* Combined capacity: one segment per measured account, sized by its share. */
+.pool {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+
+.poolSegment {
+  position: relative;
+  flex-basis: 0;
+  min-width: 6px;
+  border-radius: $radius-full;
+  background: var(--bg-tertiary);
+  overflow: hidden;
+}
+
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

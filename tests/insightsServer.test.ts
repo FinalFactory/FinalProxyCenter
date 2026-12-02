@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { DEFAULT_PRICES } from '@/features/insights/model/pricing';
 import { buildAnalytics, bucketStarts, liveSeconds } from '../server/analytics';
 import { loadConfig } from '../server/config';
+import { buildLimits } from '../server/limits';
 import { Authenticator, csvCell, isLoopback } from '../server/http';
 import { maskApiKey, normalizeUsageRecord, parseUsagePayload } from '../server/records';
 import { bulkText, encodeCommand, RespParser } from '../server/resp';
@@ -210,6 +211,60 @@ describe('store and analytics', () => {
     expect(store.addLimitSample('a1', { ...window, usedPercent: 12, sampleTime: 7 * H + 600_000 }, null)).toBe(true);
     expect(store.limitSamples('a1', 0)).toHaveLength(3);
     expect(store.latestWindows('a1')).toHaveLength(1);
+  });
+
+  test('limits combine long windows that two accounts of one provider share', () => {
+    const store = new InsightsStore(':memory:');
+    const now = Date.parse('2026-11-18T12:00:00Z');
+    const D = 24 * H;
+    const accounts = [
+      ['a1', 'claude'],
+      ['a2', 'claude'],
+      ['c1', 'codex'],
+    ] as const;
+    for (const [authIndex, provider] of accounts) {
+      store.upsertAccount({
+        authIndex,
+        provider,
+        name: authIndex,
+        email: null,
+        plan: null,
+        disabled: false,
+        lastSample: now,
+      });
+      for (const [id, lengthMs] of [
+        ['seven-day', 7 * D],
+        ['five-hour', 5 * H],
+      ] as const) {
+        for (const [offset, usedPercent] of [
+          [2 * H, 10],
+          [0, 20],
+        ]) {
+          store.addLimitSample(
+            authIndex,
+            {
+              provider,
+              id,
+              label: id,
+              usedPercent,
+              resetsAt: now + lengthMs / 2,
+              lengthMs,
+              sampleTime: now - offset,
+            },
+            null
+          );
+        }
+      }
+    }
+    const status = { enabled: true, lastRun: now, nextRun: null, accounts: 3, errors: [] };
+    const result = buildLimits(store, DEFAULT_PRICES, status, 'UTC', now);
+    expect(result.accounts).toHaveLength(3);
+    expect(result.combined.map((window) => window.key)).toEqual([`claude|seven-day|${7 * D}`]);
+    expect(result.combined[0].accounts.map((account) => account.authIndex).sort()).toEqual([
+      'a1',
+      'a2',
+    ]);
+    expect(result.combined[0].horizon).toBe(now + 7 * D);
   });
 });
 
