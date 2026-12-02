@@ -5,7 +5,7 @@
  * Response shapes follow CLIProxyAPI 8.0.77. Everything else answers 404 with a demo notice.
  */
 import type { Socket } from 'bun';
-import { CLAUDE_USAGE_URL, CODEX_USAGE_URL } from '@/utils/quota/constants';
+import { CLAUDE_PROFILE_URL, CLAUDE_USAGE_URL, CODEX_USAGE_URL } from '@/utils/quota/constants';
 import { bulkText, encodeCommand, RespParser } from '../../server/resp';
 import {
   DEMO_ACCOUNTS,
@@ -123,6 +123,20 @@ function credential(account: DemoAccount, now: number) {
   };
 }
 
+/** The profile fields the quota page reads the Claude plan from. */
+function claudeProfile(account: DemoAccount) {
+  const maxTier =
+    account.plan === 'plan_max20'
+      ? 'default_claude_max_20x'
+      : account.plan === 'plan_max5'
+        ? 'default_claude_max_5x'
+        : null;
+  return {
+    account: { has_claude_max: maxTier !== null, has_claude_pro: account.plan === 'plan_pro' },
+    organization: { rate_limit_tier: maxTier ?? 'default_claude_ai' },
+  };
+}
+
 function apiCall(body: unknown, simulation: DemoSimulation): Response {
   // The panel sends `authIndex`; CPA also accepts `auth_index`.
   const request = (body ?? {}) as { authIndex?: unknown; auth_index?: unknown; url?: unknown };
@@ -133,6 +147,8 @@ function apiCall(body: unknown, simulation: DemoSimulation): Response {
   let payload: unknown = null;
   if (account?.provider === 'claude' && url === CLAUDE_USAGE_URL) {
     payload = simulation.claudeUsage(account, now);
+  } else if (account?.provider === 'claude' && url === CLAUDE_PROFILE_URL) {
+    payload = claudeProfile(account);
   } else if (account?.provider === 'codex' && url === CODEX_USAGE_URL) {
     payload = simulation.codexUsage(account, now);
   }

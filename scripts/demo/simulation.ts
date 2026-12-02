@@ -1,6 +1,8 @@
 /**
- * Synthetic CLIProxyAPI traffic for the demo: a small team using two Claude and two Codex
- * subscriptions plus one API-key provider, with a working-hours rhythm.
+ * Synthetic CLIProxyAPI traffic for the demo: a small team using three Claude Max 20x and two
+ * Codex Pro subscriptions plus one API-key provider, with a working-hours rhythm. The busiest
+ * Claude accounts run into their weekly limit while the three together last the week, which is
+ * what the combined forecast on the Limits page shows.
  *
  * The simulation emits the same usage payloads CPA publishes on its `usage` channel and keeps a
  * ledger per subscription account, so the Claude and Codex usage payloads it answers for the
@@ -24,6 +26,7 @@ export interface DemoAccount {
   provider: DemoProvider;
   /** Account e-mail for OAuth accounts, a label for the API-key provider. */
   name: string;
+  /** Plan as the companion stores it: `plan_max20` for Claude, the Codex plan type. */
   plan: string | null;
   /** Share of its provider's traffic. */
   weight: number;
@@ -39,21 +42,31 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
     authIndex: 'demo-claude-1',
     provider: 'claude',
     name: 'alex@example.com',
-    plan: 'max',
-    weight: 0.68,
-    budget5h: 11,
-    budgetWeek: 120,
-    weeklyOffsetMs: 9 * HOUR_MS,
+    plan: 'plan_max20',
+    weight: 0.46,
+    budget5h: 4.9,
+    budgetWeek: 54,
+    weeklyOffsetMs: 2 * HOUR_MS,
   },
   {
     authIndex: 'demo-claude-2',
     provider: 'claude',
     name: 'studio@example.com',
-    plan: 'pro',
-    weight: 0.32,
-    budget5h: 6,
-    budgetWeek: 58,
-    weeklyOffsetMs: 1 * DAY_MS + 15 * HOUR_MS,
+    plan: 'plan_max20',
+    weight: 0.36,
+    budget5h: 4.9,
+    budgetWeek: 54,
+    weeklyOffsetMs: 3 * DAY_MS + 19 * HOUR_MS,
+  },
+  {
+    authIndex: 'demo-claude-3',
+    provider: 'claude',
+    name: 'review@example.com',
+    plan: 'plan_max20',
+    weight: 0.18,
+    budget5h: 4.9,
+    budgetWeek: 54,
+    weeklyOffsetMs: 5 * DAY_MS + 12 * HOUR_MS,
   },
   {
     authIndex: 'demo-codex-1',
@@ -61,18 +74,18 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
     name: 'sam@example.com',
     plan: 'pro',
     weight: 0.7,
-    budget5h: 7,
-    budgetWeek: 72,
+    budget5h: 5,
+    budgetWeek: 50,
     weeklyOffsetMs: 6 * DAY_MS + 7 * HOUR_MS,
   },
   {
     authIndex: 'demo-codex-2',
     provider: 'codex',
     name: 'ci@example.com',
-    plan: 'plus',
+    plan: 'pro',
     weight: 0.3,
-    budget5h: 3,
-    budgetWeek: 29,
+    budget5h: 5,
+    budgetWeek: 50,
     weeklyOffsetMs: 3 * DAY_MS + 20 * HOUR_MS,
   },
   {

@@ -51,7 +51,7 @@ Once you use the companion, you can turn off CPA's built-in panel. Port 8317 the
 
 - **Live**: real-time throughput, tokens, API value and the request stream.
 - **Analytics**: trends from 1 hour to 1 year by model, provider, account, API key or endpoint, a heatmap, latency percentiles, failures, a request explorer and CSV export.
-- **Limits & Forecast**: Claude and Codex subscription windows with pace, a limit forecast, daily budgets and reset history.
+- **Limits & Forecast**: Claude and Codex subscription windows with pace, a limit forecast, daily budgets and reset history, plus a combined forecast across all accounts of one provider.
 
 All other pages are CPAMC's, unchanged (see [Management pages](#management-pages)).
 
@@ -80,9 +80,18 @@ These show the [demo](#try-the-demo), with simulated accounts and traffic.
   <img src="docs/screenshots/limits-light.png" alt="Limits and Forecast page with Claude and Codex accounts">
 </picture>
 
+**Combined forecast**: with several subscriptions of one provider, one panel tells you whether this week is a problem. In the demo, two of three Claude Max 20x accounts run into their weekly limit and the third doesn't. Each account on its own looks alarming, but the combined pool still lasts until the next reset, with about 20% left at its lowest point. Shares follow the plans, and the forecast shows each reset freeing a third of the capacity.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/combined-dark.png">
+  <img src="docs/screenshots/combined-light.png" width="560" alt="Combined weekly limit of three Claude accounts: two are at their limit, the pool still lasts until the next reset">
+</picture>
+</p>
+
 ### Try the demo
 
-`bun run demo` starts the panel and the companion on simulated data. You need no CLI Proxy API and no accounts. It seeds five weeks of history for two Claude and two Codex subscriptions plus an API-key provider, then keeps producing live traffic. Open `http://127.0.0.1:18318/` and sign in with the management key `demo`. Only the Live, Analytics and Limits pages have data. The simulated CPA implements only what those pages need, so the other pages stay mostly empty. Details: [docs/insights.md](docs/insights.md#demo-with-simulated-data).
+`bun run demo` starts the panel and the companion on simulated data. You need no CLI Proxy API and no accounts. It seeds five weeks of history for three Claude Max 20x and two Codex Pro subscriptions plus an API-key provider, then keeps producing live traffic. Open `http://127.0.0.1:18318/` and sign in with the management key `demo`. Only the Live, Analytics and Limits pages have data. The simulated CPA implements only what those pages need, so the other pages stay mostly empty. Details: [docs/insights.md](docs/insights.md#demo-with-simulated-data).
 
 ## Get started
 

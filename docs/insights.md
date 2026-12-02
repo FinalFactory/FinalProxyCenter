@@ -102,12 +102,12 @@ bun run demo        # panel: http://127.0.0.1:18318/, management key: demo
 The demo runs the real companion against a simulated CLI Proxy API (`scripts/demo/`). No CPA, accounts or keys are involved.
 
 - **History:** it seeds a fresh database with 35 days of history:
-  - two Claude and two Codex subscriptions, with 5-hour and weekly limits;
+  - three Claude Max 20x and two Codex Pro subscriptions, with 5-hour and weekly limits. Two of the Claude accounts reach their weekly limit every week and the third doesn't, so the combined forecast shows a pool that still lasts;
   - an API-key provider and four client keys;
   - a working-hours rhythm and occasional failures.
 
-  The data is deterministic, so screenshots can be reproduced.
-- **Live traffic:** the simulated CPA keeps publishing traffic on its RESP usage feed. It also answers the Claude and Codex usage calls that the limit sampler makes.
+  The data is deterministic for a given start time, so screenshots can be reproduced. The exact percentages depend on where the current time falls in each account's weekly window.
+- **Live traffic:** the simulated CPA keeps publishing traffic on its RESP usage feed. It also answers the Claude and Codex usage calls that the limit sampler makes, including the Claude profile call that provides the plan.
 - **Pages:** only Live, Analytics and Limits have data. The simulated CPA implements only what those pages need, so the other pages stay mostly empty or show errors.
 - **Options:**
   - `--port 18318`: the panel.
