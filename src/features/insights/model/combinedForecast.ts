@@ -2,20 +2,17 @@
  * Combined forecast for one limit that several accounts of the same provider share, such as
  * the weekly limit of every Claude account: "do all my accounts together last the week?"
  *
- * Percentages of different plans are not comparable (1 % of a 20x plan is more than 1 % of a
- * 5x plan), so every account is first converted to a common unit: weighted tokens per 1 % of
- * its window, measured from its own reset history. The combined capacity is the sum over the
- * measured accounts, and every percentage here is a share of that combined capacity. Demand is
- * the weighted token rate of all accounts together, which does not depend on which account
- * served a request, so using alt accounts first does not distort it.
+ * Percentages of different plans are not comparable (1 % of a Max 20x plan is four times
+ * 1 % of a Max 5x plan), so each account's share of the combined capacity comes from its
+ * plan (see planWeights). Without known ratios there are no shares and no forecast. Demand
+ * is how fast the accounts' use rises, weighted by their shares, so it does not depend on
+ * which account served a request and also counts use outside the proxy.
  */
 import { DAY_MS, HOUR_MS, hourFloor } from './calendar';
-import { median, type ModelTokenPoint } from './limitAnalysis';
-import { seriesKey, windowMatchesModel, type LimitWindow } from './limitWindow';
-import { weightedTokens, type LimitProvider, type TokenCounts } from './tokens';
+import { INSTANCE_DRIFT_MS, seriesKey, type LimitWindow } from './limitWindow';
+import { planKey, planShares } from './planWeights';
+import type { LimitProvider } from './tokens';
 
-/** Windows with less use than this are too small to measure an account's capacity. */
-export const MIN_MEASURED_PERCENT = 5;
 /** The recent rate needs this much data; the average needs a day. */
 const MIN_RECENT_SPAN_MS = 3 * HOUR_MS;
 const EPSILON = 1e-9;
@@ -46,12 +43,12 @@ export interface CombinedScenario {
 export interface CombinedAccount {
   authIndex: string;
   name: string;
+  /** Plan key as planKey spells it, or null when unknown. */
+  plan: string | null;
   usedPercent: number;
   resetsAt: number | null;
-  /** Share of the combined capacity (0–100), or null until the account has a measured window. */
+  /** Share of the combined capacity (0–100), or null when the plan ratios are not known. */
   share: number | null;
-  /** Windows the capacity was measured from. */
-  measuredWindows: number;
 }
 
 export interface CombinedWindow {
@@ -62,7 +59,7 @@ export interface CombinedWindow {
   labelKey: string | null;
   lengthMs: number;
   accounts: CombinedAccount[];
-  /** Used share of the combined capacity now, or null when no account is measured yet. */
+  /** Used share of the combined capacity now, or null without plan ratios. */
   used: number | null;
   /** End of the forecasts: one window length from now. */
   horizon: number;
@@ -77,15 +74,12 @@ export interface CombinedWindow {
 export interface CombinedInput {
   authIndex: string;
   name: string;
+  /** The account's plan as the quota sampler stored it. */
+  plan: string | null;
   window: LimitWindow;
   labelKey: string | null;
   /** Samples of this account's series, any order. */
   samples: LimitWindow[];
-  tokens: ModelTokenPoint[];
-  /** Tokens and final use of this account's windows of the series, including the running one. */
-  measured: Array<{ tokens: TokenCounts; used: number }>;
-  /** Earliest data the companion has for this account. */
-  dataSince: number;
 }
 
 interface PoolMember {
@@ -98,36 +92,42 @@ type UseSample = Pick<LimitWindow, 'sampleTime' | 'usedPercent' | 'resetsAt'>;
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
 
-/** Median weighted tokens per 1 % over windows with enough use, or null. */
-export function measuredTokensPerPercent(
-  provider: LimitProvider,
-  windows: Array<{ tokens: TokenCounts; used: number }>
-): { tokensPerPercent: number; windows: number } | null {
-  const rates = windows
-    .filter((window) => window.used >= MIN_MEASURED_PERCENT)
-    .map((window) => weightedTokens(provider, window.tokens) / window.used)
-    .filter((rate) => Number.isFinite(rate) && rate > 0);
-  const value = median(rates);
-  return value === null ? null : { tokensPerPercent: value, windows: rates.length };
-}
+const sameReset = (a: UseSample, b: UseSample) =>
+  a.resetsAt !== null &&
+  b.resetsAt !== null &&
+  Math.abs(a.resetsAt - b.resetsAt) <= INSTANCE_DRIFT_MS;
 
-/** Weighted tokens per day that count against the window, from the hour of `from` until now. */
-export function weightedTokenRate(
-  window: LimitWindow,
-  tokens: ModelTokenPoint[],
+/**
+ * Percent of the combined capacity used per day between `from` and now: the rise between
+ * consecutive samples of each account, weighted by its share. After a reset the use counts
+ * from zero. A step that ends after `from` counts whole, which errs by one sample interval.
+ */
+export function combinedRate(
+  members: Array<{ share: number; samples: UseSample[] }>,
   from: number,
   now: number
 ): number {
-  const start = hourFloor(from);
-  const span = now - start;
+  const span = now - from;
   if (span <= 0) return 0;
-  let sum = 0;
-  for (const point of tokens) {
-    if (point.time < start || point.time > now) continue;
-    if (!windowMatchesModel(window, point.model)) continue;
-    sum += weightedTokens(window.provider, point.counts);
+  let used = 0;
+  for (const member of members) {
+    const samples = member.samples
+      .filter((sample) => sample.sampleTime <= now)
+      .sort((a, b) => a.sampleTime - b.sampleTime);
+    for (let index = 1; index < samples.length; index += 1) {
+      const prior = samples[index - 1];
+      const sample = samples[index];
+      if (sample.sampleTime <= from) continue;
+      const before = clampPercent(prior.usedPercent);
+      const after = clampPercent(sample.usedPercent);
+      const reset =
+        !sameReset(prior, sample) &&
+        (after < before ||
+          (prior.resetsAt !== null && sample.sampleTime >= prior.resetsAt - INSTANCE_DRIFT_MS));
+      used += (member.share * (reset ? after : Math.max(0, after - before))) / 100;
+    }
   }
-  return sum / (span / DAY_MS);
+  return used / (span / DAY_MS);
 }
 
 /** A reset in the past that was not sampled yet means the account is full again. */
@@ -276,20 +276,20 @@ export function combineWindows(inputs: CombinedInput[], now: number): CombinedWi
   if (!lengthMs || lengthMs <= 0) return null;
   const provider = first.provider;
 
-  const rates = inputs.map((input) => measuredTokensPerPercent(provider, input.measured));
-  const capacity = rates.reduce((sum, rate) => sum + (rate ? rate.tokensPerPercent * 100 : 0), 0);
+  const shares = planShares(
+    provider,
+    inputs.map((input) => input.plan)
+  );
+  const samplesOf = (input: CombinedInput) => [...input.samples, input.window];
   const accounts: CombinedAccount[] = inputs.map((input, index) => {
-    const rate = rates[index];
-    const latest = [...input.samples, input.window].reduce((a, b) =>
-      b.sampleTime > a.sampleTime ? b : a
-    );
+    const latest = samplesOf(input).reduce((a, b) => (b.sampleTime > a.sampleTime ? b : a));
     return {
       authIndex: input.authIndex,
       name: input.name,
+      plan: planKey(provider, input.plan),
       usedPercent: useAt(latest, now),
       resetsAt: input.window.resetsAt,
-      share: rate && capacity > 0 ? (rate.tokensPerPercent * 100 * 100) / capacity : null,
-      measuredWindows: rate?.windows ?? 0,
+      share: shares ? shares[index] : null,
     };
   });
   const horizon = now + lengthMs;
@@ -306,23 +306,24 @@ export function combineWindows(inputs: CombinedInput[], now: number): CombinedWi
     average: null,
     recent: null,
   };
-  if (capacity <= 0) return base;
+  if (!shares) return base;
 
-  const members: PoolMember[] = [];
-  const historyMembers: Array<{ share: number; samples: UseSample[] }> = [];
-  accounts.forEach((account, index) => {
-    if (account.share === null) return;
-    members.push({ share: account.share, usedPercent: account.usedPercent, resetsAt: account.resetsAt });
-    historyMembers.push({ share: account.share, samples: [...inputs[index].samples, inputs[index].window] });
-  });
-
-  const tokens = inputs.flatMap((input) => input.tokens);
-  const dataSince = Math.min(...inputs.map((input) => input.dataSince));
+  const members: PoolMember[] = accounts.map((account) => ({
+    share: account.share!,
+    usedPercent: account.usedPercent,
+    resetsAt: account.resetsAt,
+  }));
+  const historyMembers = inputs.map((input, index) => ({
+    share: shares[index],
+    samples: samplesOf(input),
+  }));
+  const dataSince = Math.min(
+    ...historyMembers.flatMap((member) => member.samples.map((sample) => sample.sampleTime))
+  );
   const scenario = (span: number, minimum: number) => {
     const from = Math.max(now - span, dataSince);
     if (now - hourFloor(from) < minimum) return null;
-    const percentPerDay = (weightedTokenRate(first, tokens, from, now) / capacity) * 100;
-    return simulatePool(members, lengthMs, percentPerDay, now, horizon);
+    return simulatePool(members, lengthMs, combinedRate(historyMembers, from, now), now, horizon);
   };
   const average = scenario(lengthMs, DAY_MS);
   const recent = scenario(DAY_MS, MIN_RECENT_SPAN_MS);

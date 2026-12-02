@@ -90,10 +90,6 @@ export function buildLimits(
     if (latest.length === 0) continue;
     const samples = store.limitSamples(account.authIndex, since);
     const tokenPoints = store.tokenHours(account.authIndex, since);
-    const dataSince = tokenPoints.reduce(
-      (earliest, point) => Math.min(earliest, point.time),
-      samples[0]?.sampleTime ?? now
-    );
     const windows: WindowInsight[] = latest.map((stored) => {
       const { labelKey } = stored;
       const window: LimitWindow = {
@@ -120,20 +116,15 @@ export function buildLimits(
       const history = isLong
         ? resetHistory(window, series, tokenPoints, prices, Number.NEGATIVE_INFINITY, now, tz)
         : null;
-      if (history) {
+      if (isLong) {
         const inputs = combinable.get(seriesKey(window)) ?? [];
         inputs.push({
           authIndex: account.authIndex,
           name: account.name,
+          plan: account.plan,
           window,
           labelKey,
           samples: series,
-          tokens: tokenPoints,
-          measured: history.instances.map((row) => ({
-            tokens: row.tokens,
-            used: finalPoint(row).used,
-          })),
-          dataSince,
         });
         combinable.set(seriesKey(window), inputs);
       }

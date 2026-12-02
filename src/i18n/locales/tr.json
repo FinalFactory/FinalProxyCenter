@@ -2674,17 +2674,13 @@
       "expires_note": "resets before it is used",
       "combined_burn_up": "{{window}} combined use",
       "account": "Account",
+      "plan": "Plan",
+      "plan_unknown": "Unknown",
       "capacity_share": "Share of capacity",
       "used_now": "Used",
       "resets": "Resets",
-      "measured_from": "Measured from",
-      "measured_windows_one": "{{count}} window",
-      "measured_windows_other": "{{count}} windows",
-      "not_measured": "Not measured yet",
-      "combined_unmeasured_one": "{{count}} account is not counted yet: its capacity is measured once one of its windows reaches 5 % use.",
-      "combined_unmeasured_other": "{{count}} accounts are not counted yet: their capacity is measured once one of their windows reaches 5 % use.",
-      "combined_unmeasured_all": "No account has a measured window yet. An account's capacity is measured once one of its windows reaches 5 % use.",
-      "combined_hint": "All percentages are shares of the combined capacity. Each account's capacity is measured from the tokens 1 % of its own windows took, so plans of different size add up correctly. Forecasts use the account that resets first, and 5-hour limits still apply per account."
+      "combined_plans_unknown": "No combined forecast: the plan ratios of these accounts are not known. Shares need every plan, and plans of different size only add up for Claude (Pro, Max 5x, Max 20x). Accounts on the same plan always add up.",
+      "combined_hint": "All percentages are shares of the combined capacity. Shares follow the plans: accounts on the same plan count equally, and Claude Max 5x and 20x count 5 and 20 times Pro. Demand is how fast the accounts' use rises. Forecasts use the account that resets first, and 5-hour limits still apply per account."
     }
   }
 }

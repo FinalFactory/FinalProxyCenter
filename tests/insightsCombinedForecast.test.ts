@@ -1,28 +1,77 @@
 import { describe, expect, test } from 'bun:test';
 import {
   combinedHistory,
+  combinedRate,
   combineWindows,
-  measuredTokensPerPercent,
   simulatePool,
   type CombinedInput,
 } from '../src/features/insights/model/combinedForecast';
 import type { LimitWindow } from '../src/features/insights/model/limitWindow';
-import { tokens } from '../src/features/insights/model/tokens';
-import { at, D, H, token, W } from './insightsFixtures';
+import { planKey, planShares } from '../src/features/insights/model/planWeights';
+import { at, D, H, W } from './insightsFixtures';
 
 const now = at('2026-10-14T12:00:00Z');
 
-describe('measured capacity', () => {
-  test('median weighted tokens per percent, ignoring windows under 5 %', () => {
+describe('plan shares', () => {
+  test('equal plans share equally, whatever the provider', () => {
+    const third = 100 / 3;
+    for (const share of planShares('claude', ['plan_max20', 'plan_max20', 'plan_max20'])!) {
+      expect(share).toBeCloseTo(third, 8);
+    }
+    expect(planShares('codex', ['pro', 'pro'])).toEqual([50, 50]);
+    // Spellings of one Codex plan are the same plan.
+    expect(planShares('codex', ['promax', 'pro-max'])).toEqual([50, 50]);
+    expect(planKey('codex', 'Pro_Lite')).toBe('prolite');
+  });
+
+  test('Claude plans of different size follow the 1 : 5 : 20 ratio', () => {
+    expect(planShares('claude', ['plan_max20', 'plan_max5'])).toEqual([80, 20]);
+    expect(planShares('claude', ['plan_pro', 'plan_max5', 'plan_max20'])).toEqual([
+      (1 * 100) / 26,
+      (5 * 100) / 26,
+      (20 * 100) / 26,
+    ]);
+  });
+
+  test('no shares without known ratios', () => {
+    expect(planShares('claude', ['plan_max20', null])).toBeNull();
+    // "Max" without a tier may be 5x or 20x.
+    expect(planShares('claude', ['plan_max', 'plan_max'])).toBeNull();
+    expect(planShares('claude', ['plan_max20', 'plan_team'])).toBeNull();
+    expect(planShares('claude', ['plan_max20', 'constructor'])).toBeNull();
+    expect(planShares('codex', ['plus', 'pro'])).toBeNull();
+  });
+});
+
+describe('combined rate', () => {
+  test('sums the share-weighted rise and counts use after a reset from zero', () => {
+    const sample = (time: number, used: number, reset: number) => ({
+      sampleTime: time,
+      usedPercent: used,
+      resetsAt: reset,
+    });
+    const a = [
+      sample(now - 2 * D, 10, now + 5 * D),
+      sample(now - D, 30, now + 5 * D),
+      sample(now, 40, now + 5 * D),
+    ];
+    // Resets at now - 12 h: 90 % before, 5 % after.
+    const b = [
+      sample(now - D, 80, now - 12 * H),
+      sample(now - 13 * H, 90, now - 12 * H),
+      sample(now - 6 * H, 5, now - 12 * H + W),
+    ];
+    // Last day: a rose 10 (share 50 → 5), b rose 10 then 5 after the reset (share 50 → 7.5).
     expect(
-      measuredTokensPerPercent('claude', [
-        { tokens: tokens({ input: 1000 }), used: 10 },
-        { tokens: tokens({ input: 3000 }), used: 10 },
-        { tokens: tokens({ output: 200 }), used: 10 },
-        { tokens: tokens({ input: 1_000_000 }), used: 4 },
-      ])
-    ).toEqual({ tokensPerPercent: 100, windows: 3 });
-    expect(measuredTokensPerPercent('claude', [{ tokens: tokens({ input: 10 }), used: 2 }])).toBeNull();
+      combinedRate(
+        [
+          { share: 50, samples: a },
+          { share: 50, samples: b },
+        ],
+        now - D,
+        now
+      )
+    ).toBeCloseTo(12.5, 8);
   });
 });
 
@@ -89,61 +138,87 @@ describe('combined history', () => {
 });
 
 describe('combineWindows', () => {
-  const week = (used: number, reset: number): LimitWindow => ({
+  const week = (used: number, reset: number, sampleTime = now): LimitWindow => ({
     provider: 'claude',
     id: 'seven-day',
     label: 'Week',
     usedPercent: used,
     resetsAt: reset,
     lengthMs: W,
-    sampleTime: now,
+    sampleTime,
   });
+  /** An account whose use rose by `rise` over the last day, sampled hourly. */
   const input = (
     authIndex: string,
+    plan: string | null,
     used: number,
-    measuredInput: number | null,
-    demand: number,
-    dataSince = now - 30 * D
-  ): CombinedInput => ({
-    authIndex,
-    name: authIndex,
-    window: week(used, now + 3 * D),
-    labelKey: null,
-    samples: [],
-    tokens: [token(now - 10 * H, demand, 'claude-opus-5-5')],
-    measured: measuredInput === null ? [] : [{ tokens: tokens({ input: measuredInput }), used: 10 }],
-    dataSince,
-  });
+    rise: number,
+    reset = now + 3 * D,
+    days = 2
+  ): CombinedInput => {
+    const samples: LimitWindow[] = [];
+    for (let hour = days * 24; hour > 0; hour -= 1) {
+      const progress = Math.max(0, 24 - hour) / 24;
+      samples.push(week(used - rise + rise * progress, reset, now - hour * H));
+    }
+    return {
+      authIndex,
+      name: authIndex,
+      plan,
+      window: week(used, reset),
+      labelKey: null,
+      samples,
+    };
+  };
 
-  test('converts plans to a common unit and counts all demand', () => {
-    // 200 vs 100 weighted tokens per 1 %: the big plan holds two thirds of the capacity.
+  test('three equal plans hold a third each and a reset frees a whole third', () => {
+    // The reported case: three Max 20x accounts, the full one resets in a few hours.
     const result = combineWindows(
-      [input('small', 60, 1000, 1000), input('big', 30, 2000, 2000), input('new', 0, null, 300)],
+      [
+        input('a', 'plan_max20', 42, 0, now + 6 * D),
+        input('b', 'plan_max20', 42, 0, now + 4 * D),
+        input('c', 'plan_max20', 100, 0, now + 5 * H),
+      ],
       now
     )!;
-    expect(result.accounts.map((account) => account.authIndex)).toEqual(['big', 'small', 'new']);
-    expect(result.accounts[0].share).toBeCloseTo(200 / 3, 8);
-    expect(result.accounts[1].share).toBeCloseTo(100 / 3, 8);
-    expect(result.accounts[2].share).toBeNull();
-    expect(result.used).toBeCloseTo(40, 8);
-    // 3300 weighted tokens in the last day, including the unmeasured account, of 30000 capacity.
-    expect(result.recent!.ratePerDay).toBeCloseTo(11, 8);
-    expect(result.average!.ratePerDay).toBeCloseTo(11 / 7, 8);
+    for (const account of result.accounts) expect(account.share).toBeCloseTo(100 / 3, 8);
+    expect(result.used).toBeCloseTo(184 / 3, 8);
+    const path = result.average!.path;
+    const atReset = path.filter((point) => point.time === now + 5 * H);
+    expect(atReset[0].used - atReset.at(-1)!.used).toBeCloseTo(100 / 3, 8);
+  });
+
+  test('weights Claude plans and counts demand in shares of the combined capacity', () => {
+    const result = combineWindows(
+      [input('small', 'plan_max5', 60, 10), input('big', 'plan_max20', 30, 5)],
+      now
+    )!;
+    expect(result.accounts.map((account) => account.authIndex)).toEqual(['big', 'small']);
+    expect(result.accounts.map((account) => account.share)).toEqual([80, 20]);
+    expect(result.used).toBeCloseTo(36, 8);
+    // Last day: 5 % of the big plan (4) plus 10 % of the small one (2).
+    expect(result.recent!.ratePerDay).toBeCloseTo(6, 8);
     expect(result.horizon).toBe(now + W);
   });
 
-  test('needs two accounts, a measured one for numbers and a day of data for the average', () => {
-    expect(combineWindows([input('a', 10, 1000, 0)], now)).toBeNull();
-    const unmeasured = combineWindows([input('a', 10, null, 0), input('b', 10, null, 0)], now)!;
-    expect(unmeasured.used).toBeNull();
-    expect(unmeasured.average).toBeNull();
-    expect(unmeasured.accounts.every((account) => account.share === null)).toBe(true);
+  test('needs two accounts, known plan ratios, and a day of data for the average', () => {
+    expect(combineWindows([input('a', 'plan_max20', 10, 0)], now)).toBeNull();
+    const unknown = combineWindows(
+      [input('a', 'plan_max20', 10, 0), input('b', null, 10, 0)],
+      now
+    )!;
+    expect(unknown.used).toBeNull();
+    expect(unknown.average).toBeNull();
+    expect(unknown.accounts.every((account) => account.share === null)).toBe(true);
+    expect(unknown.accounts.map((account) => account.plan)).toEqual(['plan_max20', null]);
     const fresh = combineWindows(
-      [input('a', 10, 1000, 500, now - 12 * H), input('b', 10, 1000, 500, now - 12 * H)],
+      [
+        input('a', 'plan_max5', 10, 0, now + 3 * D, 0.5),
+        input('b', 'plan_max5', 10, 0, now + 3 * D, 0.5),
+      ],
       now
     )!;
     expect(fresh.average).toBeNull();
-    // 1000 tokens in 12 hours of 20000 capacity: 10 % per day.
-    expect(fresh.recent!.ratePerDay).toBeCloseTo(10, 8);
+    expect(fresh.recent).not.toBeNull();
   });
 });

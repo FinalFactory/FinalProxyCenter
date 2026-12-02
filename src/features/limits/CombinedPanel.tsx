@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { LineChart, type LineSeries } from '@/features/insights/charts/LineChart';
 import { DASH, formatPct, formatSpan, formatTime } from '@/features/insights/format';
 import { DAY_MS } from '@/features/insights/model/calendar';
-import type { CombinedScenario, CombinedWindow } from '@/features/insights/model/combinedForecast';
+import type {
+  CombinedAccount,
+  CombinedScenario,
+  CombinedWindow,
+} from '@/features/insights/model/combinedForecast';
 import styles from '@/features/insights/insights.module.scss';
 import { windowTitle } from './windowTitle';
 import limitStyles from './limits.module.scss';
@@ -16,13 +20,20 @@ interface CombinedPanelProps {
 
 const toneOf = (used: number) => (used >= 90 ? 'critical' : used >= 70 ? 'warning' : 'good');
 
+/** The quota page's plan label: `claude_quota.plan_max20`, `codex_quota.plan_pro` and so on. */
+const planLabelKey = (provider: CombinedWindow['provider'], plan: string) =>
+  provider === 'claude' ? `claude_quota.${plan}` : `codex_quota.plan_${plan}`;
+
 /** One limit forecast over every account of a provider that has it. */
 export function CombinedPanel({ combined, now, zone }: CombinedPanelProps) {
   const { t } = useTranslation();
   const { accounts, used, average, recent, history, horizon, lengthMs } = combined;
   const title = windowTitle(t, combined);
   const verdict = average ?? recent;
-  const unmeasured = accounts.filter((account) => account.share === null).length;
+  const planLabel = (account: CombinedAccount) =>
+    account.plan === null
+      ? t('insights.limits.plan_unknown')
+      : t(planLabelKey(combined.provider, account.plan), { defaultValue: account.plan });
   const nextReset = accounts
     .map((account) => account.resetsAt)
     .filter((reset): reset is number => reset !== null && reset > now)
@@ -135,7 +146,7 @@ export function CombinedPanel({ combined, now, zone }: CombinedPanelProps) {
       </div>
 
       {used === null ? (
-        <p className={styles.panelHint}>{t('insights.limits.combined_unmeasured_all')}</p>
+        <p className={styles.panelHint}>{t('insights.limits.combined_plans_unknown')}</p>
       ) : (
         <dl className={limitStyles.facts}>
           <div>
@@ -200,36 +211,27 @@ export function CombinedPanel({ combined, now, zone }: CombinedPanelProps) {
           <thead>
             <tr>
               <th className={styles.left}>{t('insights.limits.account')}</th>
+              <th className={styles.left}>{t('insights.limits.plan')}</th>
               <th>{t('insights.limits.capacity_share')}</th>
               <th>{t('insights.limits.used_now')}</th>
               <th>{t('insights.limits.resets')}</th>
-              <th className={styles.left}>{t('insights.limits.measured_from')}</th>
             </tr>
           </thead>
           <tbody>
             {accounts.map((account) => (
               <tr key={account.authIndex}>
                 <td className={styles.left}>{account.name}</td>
+                <td className={styles.left}>{planLabel(account)}</td>
                 <td className={styles.strong}>{formatPct(account.share)}</td>
                 <td>{formatPct(account.usedPercent)}</td>
                 <td>
                   {account.resetsAt !== null ? formatTime(account.resetsAt, zone, 'dayTime') : DASH}
-                </td>
-                <td className={styles.left}>
-                  {account.share !== null
-                    ? t('insights.limits.measured_windows', { count: account.measuredWindows })
-                    : t('insights.limits.not_measured')}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {unmeasured > 0 && used !== null && (
-        <p className={styles.panelHint}>
-          {t('insights.limits.combined_unmeasured', { count: unmeasured })}
-        </p>
-      )}
       <p className={styles.panelHint}>{t('insights.limits.combined_hint')}</p>
     </article>
   );

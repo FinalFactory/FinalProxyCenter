@@ -4,7 +4,11 @@
  */
 import type { TFunction } from 'i18next';
 import { apiCallApi, authFilesApi, getApiCallErrorMessage } from '@/services/api';
-import { buildClaudeQuotaWindows } from '@/features/quota/providers/claude/data';
+import {
+  buildClaudeQuotaWindows,
+  parseClaudeProfilePayload,
+  resolveClaudePlanType,
+} from '@/features/quota/providers/claude/data';
 import {
   buildCodexQuotaWindows,
   buildCodexRequestHeader,
@@ -15,16 +19,22 @@ import type { LimitProvider } from '@/features/insights/model/tokens';
 import type { AuthFileItem } from '@/types';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import {
+  CLAUDE_PROFILE_URL,
   CLAUDE_REQUEST_HEADERS,
   CLAUDE_USAGE_URL,
   CODEX_USAGE_URL,
   isClaudeFile,
   isCodexFile,
   isDisabledAuthFile,
+  normalizePlanType,
   parseClaudeUsagePayload,
   parseCodexUsagePayload,
+  resolveCodexPlanType,
 } from '@/utils/quota';
 import type { InsightsStore } from './store';
+
+/** A plan rarely changes; the Claude profile is fetched at most this often per account. */
+const PLAN_REFRESH_MS = 6 * HOUR_MS;
 
 /** Labels stay i18n keys; the SPA translates them. */
 const keyOnly = ((key: string) => key) as unknown as TFunction;
@@ -92,9 +102,17 @@ export function toLimitWindows(
   return result;
 }
 
-async function sampleAccount(file: AuthFileItem, provider: LimitProvider): Promise<SampledWindow[]> {
-  const authIndex = normalizeAuthIndex(file['auth_index'] ?? file.authIndex);
-  if (!authIndex) throw new Error('missing auth index');
+interface AccountSample {
+  windows: SampledWindow[];
+  /** The plan the usage reply names (Codex), or null. */
+  plan: string | null;
+}
+
+async function sampleAccount(
+  file: AuthFileItem,
+  provider: LimitProvider,
+  authIndex: string
+): Promise<AccountSample> {
   const result = await apiCallApi.request(
     provider === 'claude'
       ? {
@@ -113,16 +131,36 @@ async function sampleAccount(file: AuthFileItem, provider: LimitProvider): Promi
   if (provider === 'claude') {
     const payload = parseClaudeUsagePayload(body);
     if (!payload) throw new Error('empty usage payload');
-    return toLimitWindows('claude', buildClaudeQuotaWindows(payload, keyOnly), sampleTime);
+    return {
+      windows: toLimitWindows('claude', buildClaudeQuotaWindows(payload, keyOnly), sampleTime),
+      plan: null,
+    };
   }
   const payload = parseCodexUsagePayload(body);
   if (!payload) throw new Error('empty usage payload');
-  return toLimitWindows('codex', buildCodexQuotaWindows(payload, keyOnly), sampleTime);
+  return {
+    windows: toLimitWindows('codex', buildCodexQuotaWindows(payload, keyOnly), sampleTime),
+    // Same precedence as the quota page: the usage reply, then the auth file.
+    plan: normalizePlanType(payload.plan_type ?? payload.planType) ?? resolveCodexPlanType(file),
+  };
+}
+
+/** The Claude plan as the quota page resolves it (Max 5x and 20x only differ in the profile). */
+async function claudePlan(authIndex: string): Promise<string | null> {
+  const result = await apiCallApi.request({
+    authIndex,
+    method: 'GET',
+    url: CLAUDE_PROFILE_URL,
+    header: { ...CLAUDE_REQUEST_HEADERS },
+  });
+  if (result.statusCode < 200 || result.statusCode >= 300) return null;
+  return resolveClaudePlanType(parseClaudeProfilePayload(result.body ?? result.bodyText));
 }
 
 export class QuotaSampler {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running = false;
+  private readonly planChecked = new Map<string, number>();
   status: QuotaStatus;
 
   constructor(
@@ -142,6 +180,20 @@ export class QuotaSampler {
   stop() {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+  }
+
+  /**
+   * A fresh Claude plan, or null when it was read recently or cannot be read; the store then
+   * keeps the last known plan. A failed read is retried on the next run.
+   */
+  private async claudePlanOf(authIndex: string): Promise<string | null> {
+    const now = Date.now();
+    if (now - (this.planChecked.get(authIndex) ?? Number.NEGATIVE_INFINITY) < PLAN_REFRESH_MS) {
+      return null;
+    }
+    const plan = await claudePlan(authIndex).catch(() => null);
+    if (plan !== null) this.planChecked.set(authIndex, now);
+    return plan;
   }
 
   private schedule(delay: number) {
@@ -171,14 +223,18 @@ export class QuotaSampler {
         const disabled = isDisabledAuthFile(file);
         const name = accountName(file);
         let lastSample: number | null = null;
+        // Claude plans come only from the profile; the store keeps the last known one.
+        let plan = provider === 'codex' ? resolveCodexPlanType(file) : null;
         if (!disabled) {
           accounts += 1;
           try {
-            const windows = await sampleAccount(file, provider);
-            for (const { window, labelKey } of windows) {
+            const sample = await sampleAccount(file, provider, authIndex);
+            for (const { window, labelKey } of sample.windows) {
               this.store.addLimitSample(authIndex, window, labelKey);
               lastSample = window.sampleTime;
             }
+            plan = sample.plan ?? plan;
+            if (provider === 'claude') plan = (await this.claudePlanOf(authIndex)) ?? plan;
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             errors.push({ account: name, message: message.slice(0, 300) });
@@ -189,7 +245,7 @@ export class QuotaSampler {
           provider,
           name,
           email: accountEmail(file),
-          plan: typeof file.plan_type === 'string' ? file.plan_type : null,
+          plan,
           disabled,
           lastSample,
         });

@@ -228,7 +228,7 @@ describe('store and analytics', () => {
         provider,
         name: authIndex,
         email: null,
-        plan: null,
+        plan: provider === 'claude' ? 'plan_max20' : null,
         disabled: false,
         lastSample: now,
       });
@@ -265,6 +265,13 @@ describe('store and analytics', () => {
       'a2',
     ]);
     expect(result.combined[0].horizon).toBe(now + 7 * D);
+    // Both accounts are Max 20x, so each holds half of the combined capacity.
+    expect(result.combined[0].accounts.map((account) => account.share)).toEqual([50, 50]);
+    expect(result.combined[0].accounts.map((account) => account.plan)).toEqual([
+      'plan_max20',
+      'plan_max20',
+    ]);
+    expect(result.combined[0].used).toBeCloseTo(20, 8);
   });
 });
 

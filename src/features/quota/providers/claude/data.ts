@@ -139,7 +139,7 @@ const normalizeFlagValue = (value: unknown): boolean | undefined => {
   return undefined;
 };
 
-const parseClaudeProfilePayload = (payload: unknown): ClaudeProfileResponse | null => {
+export const parseClaudeProfilePayload = (payload: unknown): ClaudeProfileResponse | null => {
   if (payload === undefined || payload === null) return null;
   if (typeof payload === 'string') {
     const trimmed = payload.trim();
