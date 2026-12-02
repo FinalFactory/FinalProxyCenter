@@ -9,6 +9,7 @@ import {
   averageUseAtReset,
   limitDays,
   recentForecast,
+  recentForecastPath,
   type LimitEstimate,
   type ModelTokenPoint,
 } from '../src/features/insights/model/limitAnalysis';
@@ -112,6 +113,20 @@ describe('LimitAnalysis', () => {
     expect(recent.percentPerDay).toBeCloseTo(20, 8);
     expect(recent.useAtReset).toBeCloseTo(130, 8);
     expect(recent.reachesLimit).toBe(now + 2 * D);
+  });
+
+  test('forecast line ends where it reaches the limit, not at the reset', () => {
+    const w = window();
+    const recent = recentForecast(w, [{ ...w, sampleTime: now - 12 * H, usedPercent: 50 }], now)!;
+    expect(recentForecastPath(recent, w.usedPercent, now, w.resetsAt!)).toEqual([
+      { time: now, used: 60 },
+      { time: now + 2 * D, used: 100 },
+    ]);
+    const flat = recentForecast(w, [{ ...w, sampleTime: now - 4 * H }], now)!;
+    expect(recentForecastPath(flat, w.usedPercent, now, w.resetsAt!)).toEqual([
+      { time: now, used: 60 },
+      { time: w.resetsAt!, used: 60 },
+    ]);
   });
 
   test('recent requires three hours of the same reset within the last 24 hours', () => {

@@ -181,6 +181,23 @@ export function recentForecast(
   };
 }
 
+/**
+ * The recent-rate forecast as a line from now. A forecast that reaches the limit before the
+ * reset ends at 100% when it gets there, not at the reset.
+ */
+export function recentForecastPath(
+  forecast: RateForecast,
+  usedPercent: number,
+  now: number,
+  reset: number
+): Array<{ time: number; used: number }> {
+  const start = { time: now, used: Math.min(100, usedPercent) };
+  if (forecast.reachesLimit !== null && forecast.reachesLimit < reset) {
+    return [start, { time: Math.max(now, forecast.reachesLimit), used: 100 }];
+  }
+  return [start, { time: reset, used: Math.min(100, forecast.useAtReset) }];
+}
+
 // --- token weighting -------------------------------------------------------------------
 
 function weightedHours(window: LimitWindow, tokens: ModelTokenPoint[]): WeightedHour[] {

@@ -12,6 +12,7 @@ import {
 } from '@/features/insights/format';
 import { DAY_MS } from '@/features/insights/model/calendar';
 import type { LimitDay, WindowInsight } from '@/features/insights/model/contracts';
+import { recentForecastPath } from '@/features/insights/model/limitAnalysis';
 import styles from '@/features/insights/insights.module.scss';
 import { windowTitle } from './windowTitle';
 import limitStyles from './limits.module.scss';
@@ -84,10 +85,10 @@ export function WindowPanel({ insight, now, zone }: WindowPanelProps) {
         label: t('insights.limits.recent_forecast'),
         color,
         dashed: true,
-        points: [
-          { x: now, y: used },
-          { x: current.reset, y: Math.min(100, recent.useAtReset) },
-        ],
+        points: recentForecastPath(recent, used, now, current.reset).map((point) => ({
+          x: point.time,
+          y: point.used,
+        })),
       });
     }
     const span = current.reset - current.start;
