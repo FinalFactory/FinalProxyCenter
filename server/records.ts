@@ -4,6 +4,7 @@
  * client API key is never kept in plain text (hash + masked label only).
  */
 import { createHash } from 'node:crypto';
+import { apiKeyFingerprint, clientName } from '@/features/insights/model/clients';
 import { tokens, type TokenCounts } from '@/features/insights/model/tokens';
 
 export interface UsageRow {
@@ -20,6 +21,7 @@ export interface UsageRow {
   apiKeyLabel: string | null;
   clientIp: string;
   userAgent: string;
+  client: string;
   endpoint: string;
   sessionId: string | null;
   latencyMs: number;
@@ -56,10 +58,7 @@ function count(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
-/** Stable short fingerprint so per-key analytics work without storing the key. */
-export function apiKeyFingerprint(key: string): string {
-  return createHash('sha256').update(key).digest('hex').slice(0, 16);
-}
+export { apiKeyFingerprint };
 
 export function maskApiKey(key: string): string {
   if (key.length <= 8) return '••••';
@@ -138,6 +137,7 @@ export function normalizeUsageRecord(raw: unknown, now = Date.now()): UsageRow |
     createHash('sha256').update(JSON.stringify(raw)).digest('hex').slice(0, 32);
   const model = text(raw.model, 200) || 'unknown';
   const ttft = count(raw.ttft_ms);
+  const userAgent = text(raw.user_agent, 256);
 
   return {
     id,
@@ -152,7 +152,8 @@ export function normalizeUsageRecord(raw: unknown, now = Date.now()): UsageRow |
     apiKeyHash: apiKey ? apiKeyFingerprint(apiKey) : null,
     apiKeyLabel: apiKey ? maskApiKey(apiKey) : null,
     clientIp: text(raw.resolved_client_ip, 64) || text(raw.client_ip, 64),
-    userAgent: text(raw.user_agent, 256),
+    userAgent,
+    client: clientName(userAgent),
     endpoint: text(raw.endpoint, 200),
     sessionId: optionalText(raw.session_id, 64),
     latencyMs: count(raw.latency_ms),

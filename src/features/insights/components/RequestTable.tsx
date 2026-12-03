@@ -1,7 +1,21 @@
 import { useTranslation } from 'react-i18next';
+import { useApiKeyNames } from '../apiKeyNames';
 import type { RequestRow } from '../model/contracts';
 import { formatCost, formatCount, formatMs, formatTime } from '../format';
 import styles from '../insights.module.scss';
+
+/** Who sent the request: client tool and IP, with the full User-Agent and session on hover. */
+function ClientCell({ row, sessionLabel }: { row: RequestRow; sessionLabel: string }) {
+  const text = [row.client, row.clientIp].filter(Boolean).join(' · ') || '—';
+  const title = [row.userAgent, row.clientIp, row.sessionId ? `${sessionLabel}: ${row.sessionId}` : '']
+    .filter(Boolean)
+    .join('\n');
+  return (
+    <td className={`${styles.left} ${styles.truncate}`} title={title || undefined}>
+      {text}
+    </td>
+  );
+}
 
 interface RequestTableProps {
   rows: RequestRow[];
@@ -13,6 +27,7 @@ interface RequestTableProps {
 /** Per-request log; failed rows carry a status dot plus code (never color alone). */
 export function RequestTable({ rows, zone, fresh, compact = false }: RequestTableProps) {
   const { t } = useTranslation();
+  const apiKeyNames = useApiKeyNames();
   if (rows.length === 0) {
     return <p className={styles.muted}>{t('insights.common.no_requests')}</p>;
   }
@@ -25,6 +40,7 @@ export function RequestTable({ rows, zone, fresh, compact = false }: RequestTabl
             <th className={styles.left}>{t('insights.common.model')}</th>
             <th className={styles.left}>{t('insights.common.account')}</th>
             {!compact && <th className={styles.left}>{t('insights.common.api_key')}</th>}
+            {!compact && <th className={styles.left}>{t('insights.dimension.client')}</th>}
             <th>{t('insights.common.input')}</th>
             <th>{t('insights.common.cache_read')}</th>
             <th>{t('insights.common.output')}</th>
@@ -50,8 +66,11 @@ export function RequestTable({ rows, zone, fresh, compact = false }: RequestTabl
                 {row.account ?? row.authType ?? row.authIndex}
               </td>
               {!compact && (
-                <td className={`${styles.left} ${styles.truncate}`}>{row.apiKeyLabel ?? '—'}</td>
+                <td className={`${styles.left} ${styles.truncate}`} title={row.apiKeyLabel ?? undefined}>
+                  {(row.apiKeyHash && apiKeyNames.get(row.apiKeyHash)) ?? row.apiKeyLabel ?? '—'}
+                </td>
               )}
+              {!compact && <ClientCell row={row} sessionLabel={t('insights.dimension.session')} />}
               <td>{formatCount(row.tokens.input + row.tokens.cacheWrite)}</td>
               <td>{formatCount(row.tokens.cacheRead)}</td>
               <td>{formatCount(row.tokens.output)}</td>

@@ -2,12 +2,14 @@
 import { Database, type SQLQueryBindings } from 'bun:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type {
-  AnalyticsDimension,
-  AnalyticsFilters,
-  LimitAccount,
+import {
+  ANALYTICS_DIMENSIONS,
+  type AnalyticsDimension,
+  type AnalyticsFilters,
+  type LimitAccount,
 } from '@/features/insights/model/contracts';
 import { HOUR_MS } from '@/features/insights/model/calendar';
+import { clientName } from '@/features/insights/model/clients';
 import type { ModelTokenPoint } from '@/features/insights/model/limitAnalysis';
 import { sameInstance, type LimitWindow } from '@/features/insights/model/limitWindow';
 import { tokens, type LimitProvider } from '@/features/insights/model/tokens';
@@ -45,14 +47,9 @@ export const DIMENSION_COLUMNS: Record<AnalyticsDimension, string> = {
   provider: 'provider',
   account: 'auth_index',
   apiKey: "COALESCE(api_key_hash, '')",
-  endpoint: 'endpoint',
-};
-
-const FILTER_COLUMNS: Record<Exclude<keyof AnalyticsFilters, 'failed'>, string> = {
-  provider: 'provider',
-  model: 'model',
-  account: 'auth_index',
-  apiKey: "COALESCE(api_key_hash, '')",
+  clientIp: 'client_ip',
+  client: 'client',
+  session: "COALESCE(session_id, '')",
   endpoint: 'endpoint',
 };
 
@@ -71,6 +68,7 @@ CREATE TABLE IF NOT EXISTS requests (
   api_key_label TEXT,
   client_ip TEXT NOT NULL,
   user_agent TEXT NOT NULL,
+  client TEXT NOT NULL DEFAULT '',
   endpoint TEXT NOT NULL,
   session_id TEXT,
   latency_ms INTEGER NOT NULL,
@@ -115,7 +113,8 @@ CREATE TABLE IF NOT EXISTS accounts (
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
-const SCHEMA_VERSION = '1';
+/** 2: `requests.client` (client tool parsed from the User-Agent). */
+const SCHEMA_VERSION = '2';
 
 interface LimitSampleDbRow {
   account: string;
@@ -149,12 +148,10 @@ export interface Where {
 export function whereClause(from: number, to: number, filters: AnalyticsFilters = {}): Where {
   const parts = ['ts >= ?', 'ts < ?'];
   const params: SQLQueryBindings[] = [from, to];
-  for (const [key, column] of Object.entries(FILTER_COLUMNS) as Array<
-    [keyof typeof FILTER_COLUMNS, string]
-  >) {
-    const value = filters[key];
+  for (const dimension of ANALYTICS_DIMENSIONS) {
+    const value = filters[dimension];
     if (value !== undefined) {
-      parts.push(`${column} = ?`);
+      parts.push(`${DIMENSION_COLUMNS[dimension]} = ?`);
       params.push(value);
     }
   }
@@ -179,15 +176,34 @@ export class InsightsStore {
     }
     this.db.exec('PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
     this.db.exec(SCHEMA);
+    this.migrate();
     this.db
-      .query('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)')
+      .query('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
       .run('schema_version', SCHEMA_VERSION);
     this.insert = this.db.query(`INSERT OR IGNORE INTO requests (
       id, ts, provider, executor, model, alias, auth_index, auth_type, source, api_key_hash,
-      api_key_label, client_ip, user_agent, endpoint, session_id, latency_ms, ttft_ms, stream,
-      failed, status_code, fail_message, reasoning_effort, service_tier, input, cache_read,
-      cache_write, output, reasoning, total, unclassified
-    ) VALUES (${new Array(30).fill('?').join(', ')})`);
+      api_key_label, client_ip, user_agent, client, endpoint, session_id, latency_ms, ttft_ms,
+      stream, failed, status_code, fail_message, reasoning_effort, service_tier, input,
+      cache_read, cache_write, output, reasoning, total, unclassified
+    ) VALUES (${new Array(31).fill('?').join(', ')})`);
+  }
+
+  /** Brings databases of older companion versions up to the current schema. */
+  private migrate() {
+    const columns = this.db
+      .query<{ name: string }, []>('PRAGMA table_info(requests)')
+      .all()
+      .map((column) => column.name);
+    if (!columns.includes('client')) {
+      this.db.transaction(() => {
+        this.db.exec("ALTER TABLE requests ADD COLUMN client TEXT NOT NULL DEFAULT ''");
+        const agents = this.db
+          .query<{ user_agent: string }, []>('SELECT DISTINCT user_agent FROM requests')
+          .all();
+        const update = this.db.query('UPDATE requests SET client = ? WHERE user_agent = ?');
+        for (const { user_agent } of agents) update.run(clientName(user_agent), user_agent);
+      })();
+    }
   }
 
   close() {
@@ -210,6 +226,7 @@ export class InsightsStore {
       row.apiKeyLabel,
       row.clientIp,
       row.userAgent,
+      row.client,
       row.endpoint,
       row.sessionId,
       row.latencyMs,
@@ -520,6 +537,7 @@ export function rowFromDb(row: Record<string, unknown>): UsageRow {
     apiKeyLabel: s('api_key_label'),
     clientIp: String(row.client_ip),
     userAgent: String(row.user_agent),
+    client: String(row.client ?? ''),
     endpoint: String(row.endpoint),
     sessionId: s('session_id'),
     latencyMs: n('latency_ms'),

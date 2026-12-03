@@ -2507,6 +2507,9 @@
       "provider": "Provider",
       "account": "Account",
       "apiKey": "API key",
+      "clientIp": "İstemci IP",
+      "client": "İstemci",
+      "session": "Oturum",
       "endpoint": "Endpoint",
       "none": "Nothing",
       "failed": "Outcome"
@@ -2585,6 +2588,7 @@
       "bucket_day": "Per day",
       "unpriced_models": "No price for: {{models}}. Their tokens are counted but not valued.",
       "breakdown": "Breakdown",
+      "api_key_hint": "Adlar Yapılandırma Paneli → İstemci API Anahtarları bölümünden gelir (bu tarayıcıda saklanır). Proje başına kullanımı görmek için her projeye ayrı bir anahtar verin.",
       "filter_to": "Filter to {{value}}",
       "activity": "Activity",
       "activity_hint": "Requests by weekday and hour ({{zone}})",

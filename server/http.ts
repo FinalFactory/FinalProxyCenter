@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import {
   INSIGHTS_API_PREFIX,
   INSIGHTS_SERVICE_ID,
+  ANALYTICS_DIMENSIONS,
   type AnalyticsBucket,
-  type AnalyticsDimension,
   type AnalyticsFilters,
   type AnalyticsGroupBy,
   type FeedStatus,
@@ -42,7 +42,6 @@ const HOP_BY_HOP = [
   'upgrade',
 ];
 
-const DIMENSIONS: AnalyticsDimension[] = ['model', 'provider', 'account', 'apiKey', 'endpoint'];
 const BUCKETS: AnalyticsBucket[] = ['minute', 'hour', 'day'];
 
 class HttpError extends Error {
@@ -145,7 +144,7 @@ function rangeParams(url: URL, defaultSpan: number): { from: number; to: number 
 
 function filterParams(url: URL): AnalyticsFilters {
   const filters: AnalyticsFilters = {};
-  for (const key of ['provider', 'model', 'account', 'apiKey', 'endpoint'] as const) {
+  for (const key of ANALYTICS_DIMENSIONS) {
     const value = url.searchParams.get(key);
     if (value !== null) filters[key] = value.slice(0, 256);
   }
@@ -161,6 +160,9 @@ const CSV_COLUMNS = [
   'alias',
   'account',
   'api_key',
+  'client_ip',
+  'client',
+  'session_id',
   'endpoint',
   'latency_ms',
   'ttft_ms',
@@ -192,6 +194,9 @@ function csvLine(row: RequestRow): string {
     row.alias,
     row.account ?? row.authIndex,
     row.apiKeyLabel,
+    row.clientIp,
+    row.client,
+    row.sessionId,
     row.endpoint,
     row.latencyMs,
     row.ttftMs,
@@ -321,7 +326,9 @@ export function createHandler(context: AppContext, hub: LiveHub) {
       const bucket = (url.searchParams.get('bucket') ?? 'hour') as AnalyticsBucket;
       if (!BUCKETS.includes(bucket)) throw new HttpError(400, 'unknown bucket');
       const groupBy = (url.searchParams.get('groupBy') ?? 'model') as AnalyticsGroupBy;
-      if (groupBy !== 'none' && !DIMENSIONS.includes(groupBy)) throw new HttpError(400, 'unknown groupBy');
+      if (groupBy !== 'none' && !(ANALYTICS_DIMENSIONS as readonly string[]).includes(groupBy)) {
+        throw new HttpError(400, 'unknown groupBy');
+      }
       const { from, to } = rangeParams(url, DAY_MS);
       try {
         return json(

@@ -27,12 +27,14 @@ import {
   type Metric,
 } from '@/features/insights/format';
 import { DAY_MS, HOUR_MS, startOfDay } from '@/features/insights/model/calendar';
-import type {
-  AnalyticsBucket,
-  AnalyticsDimension,
-  AnalyticsFilters,
-  AnalyticsGroupBy,
-  AnalyticsResponse,
+import { useApiKeyNames } from '@/features/insights/apiKeyNames';
+import {
+  ANALYTICS_DIMENSIONS,
+  type AnalyticsBucket,
+  type AnalyticsDimension,
+  type AnalyticsFilters,
+  type AnalyticsGroupBy,
+  type AnalyticsResponse,
 } from '@/features/insights/model/contracts';
 import { cacheHitRatio } from '@/features/insights/model/tokens';
 import { RequestsExplorer } from './RequestsExplorer';
@@ -50,7 +52,6 @@ const RANGES: Record<RangeKey, { span: number; bucket: AnalyticsBucket; days?: n
   '365d': { span: 365 * DAY_MS, bucket: 'day', days: 365 },
 };
 
-const DIMENSIONS: AnalyticsDimension[] = ['model', 'provider', 'account', 'apiKey', 'endpoint'];
 const OTHER = '__other__';
 /** Nominal bucket length; local days are 23–25 h, so the day threshold sits below 23 h. */
 const BUCKET_MS: Record<AnalyticsBucket, number> = { minute: 60_000, hour: HOUR_MS, day: 23 * HOUR_MS };
@@ -78,6 +79,13 @@ function AnalyticsView({ connection }: { connection: Connection }) {
   const [groupBy, setGroupBy] = useState<AnalyticsGroupBy>('model');
   const [breakdown, setBreakdown] = useState<AnalyticsDimension>('model');
   const [filters, setFilters] = useState<AnalyticsFilters>({});
+  const apiKeyNames = useApiKeyNames();
+  /** Server labels, with API keys shown by the name given on the config page. */
+  const displayLabel = useCallback(
+    (dimension: AnalyticsGroupBy, key: string, label: string) =>
+      (dimension === 'apiKey' && apiKeyNames.get(key)) || label,
+    [apiKeyNames]
+  );
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -135,7 +143,10 @@ function AnalyticsView({ connection }: { connection: Connection }) {
         ? [{ id: 'all', label: t(`insights.common.metric_${metric}`), color: 'var(--viz-cat-1)' }]
         : data.groups.map((group) => ({
             id: group.key,
-            label: group.key === OTHER ? t('insights.common.other') : group.label || t('insights.common.unknown'),
+            label:
+              group.key === OTHER
+                ? t('insights.common.other')
+                : displayLabel(data.groupBy, group.key, group.label) || t('insights.common.unknown'),
             color: group.key === OTHER ? 'var(--viz-other)' : seriesColor(groupColors.get(group.key) ?? null),
           }));
     const sums: Record<string, number> = {};
@@ -166,20 +177,23 @@ function AnalyticsView({ connection }: { connection: Connection }) {
       label: formatTime(data.series[index].start, zone, tickStyle),
     }));
     return { series, points, legendValues, ticks, format };
-  }, [data, metric, groupColors, rangeKey, zone, t]);
+  }, [data, metric, groupColors, rangeKey, zone, displayLabel, t]);
 
   const breakdownItems = useMemo(() => {
     if (!data) return [];
     const rows = data.breakdowns[breakdown].slice(0, 12);
     const keyed = breakdown === data.groupBy ? groupColors : assignSlots(new Map(), rows.slice(0, 8).map((row) => row.key));
-    return rows.map((row) => ({
-      key: row.key,
-      label: row.label || t('insights.common.unknown'),
-      detail: row.label === row.key ? row.key : `${row.label} (${row.key})`,
-      value: metricValue(row.totals, metric),
-      color: seriesColor(keyed.get(row.key) ?? null),
-    }));
-  }, [data, breakdown, metric, groupColors, t]);
+    return rows.map((row) => {
+      const label = displayLabel(breakdown, row.key, row.label);
+      return {
+        key: row.key,
+        label: label || t('insights.common.unknown'),
+        detail: label === row.key ? row.key : `${label} (${label === row.label ? row.key : row.label})`,
+        value: metricValue(row.totals, metric),
+        color: seriesColor(keyed.get(row.key) ?? null),
+      };
+    });
+  }, [data, breakdown, metric, groupColors, displayLabel, t]);
 
   const tokenMix = useMemo(() => {
     if (!data) return [];
@@ -206,7 +220,8 @@ function AnalyticsView({ connection }: { connection: Connection }) {
     });
 
   const labelFor = (dimension: AnalyticsDimension, key: string) =>
-    data?.breakdowns[dimension].find((row) => row.key === key)?.label ?? key;
+    displayLabel(dimension, key, data?.breakdowns[dimension].find((row) => row.key === key)?.label ?? key) ||
+    t('insights.common.unknown');
 
   const exportCsv = async () => {
     setExporting(true);
@@ -270,7 +285,7 @@ function AnalyticsView({ connection }: { connection: Connection }) {
             value={groupBy}
             onChange={(value) => setGroupBy(value as AnalyticsGroupBy)}
             ariaLabel={t('insights.analytics.group_by')}
-            options={[...DIMENSIONS, 'none' as const].map((dimension) => ({
+            options={[...ANALYTICS_DIMENSIONS, 'none' as const].map((dimension) => ({
               value: dimension,
               label: t('insights.analytics.group_by_value', { value: t(`insights.dimension.${dimension}`) }),
             }))}
@@ -369,16 +384,20 @@ function AnalyticsView({ connection }: { connection: Connection }) {
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <h2 className={styles.panelTitle}>{t('insights.analytics.breakdown')}</h2>
-            <Segmented
-              value={breakdown}
-              onChange={setBreakdown}
-              label={t('insights.analytics.breakdown')}
-              options={DIMENSIONS.map((dimension) => ({
-                value: dimension,
-                label: t(`insights.dimension.${dimension}`),
-              }))}
-            />
+            <div style={{ minWidth: 160 }}>
+              <Select
+                size="sm"
+                value={breakdown}
+                onChange={(value) => setBreakdown(value as AnalyticsDimension)}
+                ariaLabel={t('insights.analytics.breakdown')}
+                options={ANALYTICS_DIMENSIONS.map((dimension) => ({
+                  value: dimension,
+                  label: t(`insights.dimension.${dimension}`),
+                }))}
+              />
+            </div>
           </div>
+          {breakdown === 'apiKey' && <p className={styles.note}>{t('insights.analytics.api_key_hint')}</p>}
           <BarList
             items={breakdownItems}
             format={(value) => formatMetric(value, metric)}

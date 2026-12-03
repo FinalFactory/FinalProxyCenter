@@ -2528,6 +2528,9 @@
       "provider": "Provider",
       "account": "Account",
       "apiKey": "API key",
+      "clientIp": "用戶端 IP",
+      "client": "用戶端",
+      "session": "工作階段",
       "endpoint": "Endpoint",
       "none": "Nothing",
       "failed": "Outcome"
@@ -2606,6 +2609,7 @@
       "bucket_day": "Per day",
       "unpriced_models": "No price for: {{models}}. Their tokens are counted but not valued.",
       "breakdown": "Breakdown",
+      "api_key_hint": "名稱來自設定面板 → 用戶端 API 金鑰（儲存在此瀏覽器中）。為每個專案使用單獨的金鑰，即可依專案查看用量。",
       "filter_to": "Filter to {{value}}",
       "activity": "Activity",
       "activity_hint": "Requests by weekday and hour ({{zone}})",

@@ -2513,6 +2513,9 @@
       "provider": "Provider",
       "account": "Account",
       "apiKey": "API key",
+      "clientIp": "IP máy khách",
+      "client": "Máy khách",
+      "session": "Phiên",
       "endpoint": "Endpoint",
       "none": "Nothing",
       "failed": "Outcome"
@@ -2591,6 +2594,7 @@
       "bucket_day": "Per day",
       "unpriced_models": "No price for: {{models}}. Their tokens are counted but not valued.",
       "breakdown": "Breakdown",
+      "api_key_hint": "Tên lấy từ Bảng cấu hình → Danh sách API Key (lưu trong trình duyệt này). Dùng một khóa riêng cho mỗi dự án để xem mức sử dụng theo dự án.",
       "filter_to": "Filter to {{value}}",
       "activity": "Activity",
       "activity_hint": "Requests by weekday and hour ({{zone}})",

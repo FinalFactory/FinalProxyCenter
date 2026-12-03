@@ -2500,6 +2500,9 @@
       "provider": "Provider",
       "account": "Account",
       "apiKey": "API key",
+      "clientIp": "客户端 IP",
+      "client": "客户端",
+      "session": "会话",
       "endpoint": "Endpoint",
       "none": "Nothing",
       "failed": "Outcome"
@@ -2578,6 +2581,7 @@
       "bucket_day": "Per day",
       "unpriced_models": "No price for: {{models}}. Their tokens are counted but not valued.",
       "breakdown": "Breakdown",
+      "api_key_hint": "名称来自配置面板 → 客户端 API 密钥（保存在此浏览器中）。为每个项目使用单独的密钥，即可按项目查看用量。",
       "filter_to": "Filter to {{value}}",
       "activity": "Activity",
       "activity_hint": "Requests by weekday and hour ({{zone}})",

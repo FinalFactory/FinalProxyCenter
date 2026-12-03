@@ -2507,6 +2507,9 @@
       "provider": "Provider",
       "account": "Account",
       "apiKey": "API key",
+      "clientIp": "클라이언트 IP",
+      "client": "클라이언트",
+      "session": "세션",
       "endpoint": "Endpoint",
       "none": "Nothing",
       "failed": "Outcome"
@@ -2585,6 +2588,7 @@
       "bucket_day": "Per day",
       "unpriced_models": "No price for: {{models}}. Their tokens are counted but not valued.",
       "breakdown": "Breakdown",
+      "api_key_hint": "이름은 설정 패널 → 클라이언트 API 키에서 가져옵니다(이 브라우저에 저장). 프로젝트마다 별도의 키를 쓰면 프로젝트별 사용량을 볼 수 있습니다.",
       "filter_to": "Filter to {{value}}",
       "activity": "Activity",
       "activity_hint": "Requests by weekday and hour ({{zone}})",

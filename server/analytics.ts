@@ -1,5 +1,6 @@
 /** Builds analytics, live snapshots and request pages from the store. */
 import {
+  ANALYTICS_DIMENSIONS,
   type AnalyticsBucket,
   type AnalyticsDimension,
   type AnalyticsFilters,
@@ -20,6 +21,7 @@ import {
   nextDayStart,
   startOfDay,
 } from '@/features/insights/model/calendar';
+import { shortSessionId } from '@/features/insights/model/clients';
 import { costOf, type PriceTable } from '@/features/insights/model/pricing';
 import { ZERO_TOKENS } from '@/features/insights/model/tokens';
 import type { UsageRow } from './records';
@@ -73,6 +75,7 @@ export function requestRow(
     apiKeyLabel: row.apiKeyLabel,
     clientIp: row.clientIp,
     userAgent: row.userAgent,
+    client: row.client,
     endpoint: row.endpoint,
     sessionId: row.sessionId,
     latencyMs: row.latencyMs,
@@ -151,6 +154,7 @@ function labelFor(
 ): string {
   if (dimension === 'account') return accounts.get(key) ?? key;
   if (dimension === 'apiKey') return apiKeys.get(key) ?? key;
+  if (dimension === 'session') return shortSessionId(key);
   return key;
 }
 
@@ -175,7 +179,7 @@ export function buildAnalytics(
   const apiKeys = store.apiKeyLabels();
 
   const breakdowns = {} as Record<AnalyticsDimension, BreakdownRow[]>;
-  for (const dimension of Object.keys(DIMENSION_COLUMNS) as AnalyticsDimension[]) {
+  for (const dimension of ANALYTICS_DIMENSIONS) {
     const groups = new Map<string, { totals: UsageTotals; latencySum: number; latencyCount: number }>();
     for (const row of store.aggregate(where, DIMENSION_COLUMNS[dimension])) {
       const key = String(row.group ?? '');

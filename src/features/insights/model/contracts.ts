@@ -64,6 +64,8 @@ export interface RequestRow {
   apiKeyLabel: string | null;
   clientIp: string;
   userAgent: string;
+  /** Client tool from the User-Agent (see clients.ts). */
+  client: string;
   endpoint: string;
   sessionId: string | null;
   latencyMs: number;
@@ -98,17 +100,21 @@ export type LiveEvent =
   | { type: 'status'; data: FeedStatus };
 
 export type AnalyticsBucket = 'minute' | 'hour' | 'day';
-export type AnalyticsDimension = 'model' | 'provider' | 'account' | 'apiKey' | 'endpoint';
+/** Every way to group or filter usage; the order is the UI order. */
+export const ANALYTICS_DIMENSIONS = [
+  'model',
+  'provider',
+  'account',
+  'apiKey',
+  'clientIp',
+  'client',
+  'session',
+  'endpoint',
+] as const;
+export type AnalyticsDimension = (typeof ANALYTICS_DIMENSIONS)[number];
 export type AnalyticsGroupBy = AnalyticsDimension | 'none';
 
-export interface AnalyticsFilters {
-  provider?: string;
-  model?: string;
-  account?: string;
-  apiKey?: string;
-  endpoint?: string;
-  failed?: boolean;
-}
+export type AnalyticsFilters = Partial<Record<AnalyticsDimension, string>> & { failed?: boolean };
 
 export interface SeriesPoint {
   start: number;

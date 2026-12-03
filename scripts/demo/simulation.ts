@@ -302,6 +302,14 @@ function hashString(value: string): number {
   return hash >>> 0;
 }
 
+/** A stable UUID-shaped id, like the session ids CPA normalizes client sessions to. */
+function demoUuid(seed: string): string {
+  const hex = [0, 1, 2, 3]
+    .map((part) => hashString(`${seed}#${part}`).toString(16).padStart(8, '0'))
+    .join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Busier days and quieter days, stable per calendar day. */
 function dayFactor(ts: number): number {
   const date = new Date(ts);
@@ -496,7 +504,7 @@ export class DemoSimulation {
       client_ip: client.ip,
       user_agent: client.userAgent,
       endpoint: ENDPOINTS[provider],
-      session_id: `${hashString(`${client.apiKey}:${sessionSlot}`).toString(16)}`,
+      session_id: demoUuid(`${client.apiKey}:${sessionSlot}`),
       latency_ms: failure ? Math.round(this.between(80, 900)) : latency,
       ttft_ms: failure ? 0 : ttft,
       stream,
