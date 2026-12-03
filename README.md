@@ -113,6 +113,16 @@ You need **CLI Proxy API 8.0 or newer** and its **management key** (`management.
        usage-statistics-enabled: true
    ```
 
+   **Behind a reverse proxy**, also let CPA trust that proxy, or every request is recorded with the proxy's IP and the client-IP view shows only one address. Add the IP the proxy connects to CPA from (under **Config Panel → Access & Authentication → Trusted proxies**, or in `config.yaml`), make sure the proxy sends `X-Forwarded-For`, and restart CPA:
+
+   ```yaml
+   server:
+     trusted-proxies:
+       - 127.0.0.1   # the reverse proxy's own IP or CIDR, nothing broader
+   ```
+
+   Requests recorded before the change keep the proxy's IP. [Details](docs/insights.md#behind-a-reverse-proxy).
+
 2. **Install the companion** on the same host as CPA. Any Debian or Ubuntu system with systemd works, such as an LXC container, a VM or bare metal. Run as root:
 
    ```sh
@@ -249,6 +259,13 @@ Issues and pull requests are welcome. Include reproduction steps, backend and pa
 - Requests CPA rejects before routing (for example an unknown model) produce no usage record.
 - Limits only covers Claude and Codex subscription (OAuth) accounts.
 - Check the companion's log: `journalctl -u finalproxycenter-insights -f`.
+
+</details>
+
+<details>
+<summary><strong>Analytics shows only the reverse proxy's IP</strong></summary>
+
+- CPA ignores `X-Forwarded-For` unless the proxy is listed in `server.trusted-proxies`. Add the proxy's IP, restart CPA, and check that the proxy sends the header. See [behind a reverse proxy](docs/insights.md#behind-a-reverse-proxy).
 
 </details>
 

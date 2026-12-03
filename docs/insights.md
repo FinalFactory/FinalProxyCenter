@@ -30,7 +30,7 @@ Every usage record says who sent the request, so Analytics can group and filter 
 
 | Grouping | Where it comes from | Keep in mind |
 | --- | --- | --- |
-| **Client IP** | The client address CPA resolved for the request. | Behind a reverse proxy this is only the real client if CPA trusts that proxy. Several machines behind one NAT show as one IP. |
+| **Client IP** | The client address CPA resolved for the request. | Behind a reverse proxy this is only the real client if CPA trusts that proxy ([see below](#behind-a-reverse-proxy)). Several machines behind one NAT show as one IP. |
 | **Client** | The tool name from the User-Agent, without its version: `claude-cli`, `codex_cli_rs`, `opencode`… | Updates of one tool stay one group. The request explorer shows the full User-Agent on hover. |
 | **Session** | The conversation id CPA derives from the request (Claude Code and Codex session metadata, `X-Session-ID` headers, `prompt_cache_key` and similar). Shown by its first 8 characters. | Requests without one are grouped as *Unknown*. Sorting by tokens shows which conversations carry the largest context. |
 | **API key** | The client API key the request used, shown by the name you gave it (see below) or masked. | Only a fingerprint of the key is stored. |
@@ -59,6 +59,21 @@ observability:
 - CLIProxyAPI ≥ 8.0, not in Home mode (Home mode has no local usage output).
 - **Only one consumer can own the usage queue.** While the companion is subscribed, CPA publishes to it instead of queueing; its catch-up drain pops the queue. Other tools that poll `/usage/queue` (or LPOP over RESP) will see nothing. Run one consumer.
 - Requests CPA rejects before routing (for example an unknown model) produce no usage record.
+
+### Behind a reverse proxy
+
+When clients reach CPA through a reverse proxy (nginx, Caddy, Traefik…), CPA sees the proxy as the client. It only uses the forwarded address from `X-Forwarded-For` if the proxy is listed in `server.trusted-proxies`, which is empty by default. Without it, every proxied request is recorded with the proxy's IP, and the **Client IP** view shows one address for all of them.
+
+```yaml
+server:
+  trusted-proxies:
+    - 127.0.0.1        # the address the proxy connects to CPA from (IP or CIDR)
+```
+
+- Set it under **Config Panel → Access & Authentication → Trusted proxies** or in `config.yaml`, then **restart CPA**; it reads the list only at startup.
+- The proxy must send `X-Forwarded-For`. Caddy and Traefik do by default; nginx needs `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+- List only the proxy itself. A broad range lets any client fake its IP with that header.
+- Records from before the change keep the proxy's IP; the companion doesn't store the forwarded header, so they can't be corrected afterwards.
 
 ## Running it
 
