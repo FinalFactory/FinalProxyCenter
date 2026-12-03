@@ -3,7 +3,7 @@
 
 ## Current Focus
 - [2026-11-30] Ship v1 to our LXC via the release installer, running next to the original panel; then switch over (CPA `disable-control-panel`).
-- [2026-12-03] First release v1.0.0 (based on CPAMC v1.29.4): confirm the GitHub Actions release build and install it on the LXC.
+- [2026-12-03] v1.0.0 (based on CPAMC v1.29.4) is released on GitHub; install it on the LXC and try the who-uses-the-limit breakdowns there.
 
 ## Invariants
 - Upstream CPAMC stays mergeable: fork code lives in its own folders; upstream files only get wiring.
