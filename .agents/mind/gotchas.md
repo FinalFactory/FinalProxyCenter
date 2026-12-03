@@ -2,6 +2,7 @@
 
 - [2026-11-18] CPA v8.0.77 reports the upstream provider key as `source` for API-key credentials; `server/records.ts` masks key-like sources.
 - [2026-11-18] Requests CPA rejects before routing (unknown model → 400) produce no usage record.
+- [2026-12-03] Upstream CPAMC tags (v1.0.0…v1.29.x) used to sit in `refs/tags` of local clones: they block our own `v1.x` tags and leak into `__APP_VERSION__` via `git describe`. Without any tag, Windows dev builds showed `""` as UI version (`echo ""` in cmd); vite.config now strips it.
 - [2026-12-03] `apiKeyFingerprint` (now `@noble` in `model/clients.ts`) must stay byte-identical to the old node:crypto sha256[:16], or stored per-key history splits; a test pins it. Playwright on this machine: pass `executablePath` to the installed `ms-playwright/chromium_headless_shell-*` instead of downloading.
 - [2026-11-18] CPA's v8 config puts API-key providers under top-level `api-keys:` (not `upstream:`) and `auth-dir` under `oauth:`; an unknown key is silently ignored.
 - [2026-11-18] CPAMC's api client writes server version to localStorage via the auth store on every response; the server shim must provide storage or the companion crashes on first CPA call.
