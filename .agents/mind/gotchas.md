@@ -13,5 +13,6 @@
 
 - [2026-11-30] Packaging on Windows: Git Bash GNU tar reads `D:\...` as a remote host (use relative paths), and Windows tarballs lose exec bits (the installer chmods). Unprivileged Proxmox LXC needs `nesting=1` for the unit sandboxing (226/NAMESPACE otherwise).
 - [2026-11-30] Gitea 1.27's API rejects SSH push mirrors (`git@…` "Invalid Url", `ssh://` "Invalid mirror protocol"); use HTTPS + token. Gitea Actions also runs `.github/workflows`, so GitHub-only jobs need `if: github.server_url == 'https://github.com'`. `tea` hangs without `</dev/null`.
+- [2026-12-03] Client IP behind a reverse proxy: CPA's `server.trusted-proxies` is empty by default, so `resolved_client_ip` is the proxy's IP until the proxy is listed (restart needed). Records do carry `x_forwarded_for`, but the companion doesn't store it, so old rows can't be fixed. Documented in README Get started + docs/insights.md.
 
 ## Archive

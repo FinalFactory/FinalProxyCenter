@@ -14,5 +14,5 @@
 
 ## Table of Contents
 - `architecture.md` — 12 entries — companion design, feed, sampling, storage, discovery, formatting, release/install, GitHub mirror, demo, combined limits, IP/client/session/project usage, following CPAMC
-- `gotchas.md` — 12 entries — CPA usage-feed behavior, test-environment, browser-harness, packaging and Gitea mirror/Actions traps
+- `gotchas.md` — 13 entries — CPA usage-feed behavior, reverse-proxy client IPs, test-environment, browser-harness, packaging and Gitea mirror/Actions traps
 - `attempts.md` — 1 entry — approaches tried and why they changed
