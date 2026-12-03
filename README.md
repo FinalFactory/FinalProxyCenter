@@ -50,7 +50,7 @@ Once you use the companion, you can turn off CPA's built-in panel. Port 8317 the
 ## What it adds
 
 - **Live**: real-time throughput, tokens, API value and the request stream.
-- **Analytics**: trends from 1 hour to 1 year by model, provider, account, API key or endpoint, a heatmap, latency percentiles, failures, a request explorer and CSV export.
+- **Analytics**: trends from 1 hour to 1 year by model, provider, account, API key, client IP, client tool, session or endpoint, a heatmap, latency percentiles, failures, a request explorer and CSV export. See [who uses the limit](docs/insights.md#who-uses-the-limit), including usage per project.
 - **Limits & Forecast**: Claude and Codex subscription windows with pace, a limit forecast, daily budgets and reset history, plus a combined forecast across all accounts of one provider.
 
 All other pages are CPAMC's, unchanged (see [Management pages](#management-pages)).
@@ -71,6 +71,13 @@ These show the [demo](#try-the-demo), with simulated accounts and traffic.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/analytics-dark.png">
   <img src="docs/screenshots/analytics-light.png" alt="Analytics page showing a week of usage by model">
+</picture>
+
+**Who uses the limit**: the same week grouped by client IP, with the conversations (sessions) that used the most tokens. Group or filter by client IP, client tool, session or API key. With one API key per project, the API-key view shows usage per project ([how](docs/insights.md#usage-per-project)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/clients-dark.png">
+  <img src="docs/screenshots/clients-light.png" alt="Analytics grouped by client IP: tokens per hour stacked by four client addresses, and a breakdown of the sessions that used the most tokens">
 </picture>
 
 **Limits & Forecast**: subscription windows with pace, forecast, daily budget and reset history.

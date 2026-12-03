@@ -5,7 +5,7 @@ FinalProxyCenter is CPAMC plus three pages that need history CLIProxyAPI does no
 | Page | What it shows |
 | --- | --- |
 | **Live** | Every request as it happens (SSE): requests, tokens and API value today, tokens/s, requests/min, latency, a rolling 1/5/15-minute throughput chart, the request stream and the model mix. |
-| **Analytics** | Any range from 1 hour to 1 year: totals with change against the previous period, a stacked series by model / provider / account / API key / endpoint, a breakdown you can click to filter, a weekday × hour heatmap, token mix, latency and TTFT percentiles, failures, a paged request explorer and CSV export. |
+| **Analytics** | Any range from 1 hour to 1 year: totals with change against the previous period, a stacked series by model / provider / account / API key / client IP / client / session / endpoint, a breakdown you can click to filter, a weekday × hour heatmap, token mix, latency and TTFT percentiles, failures, a paged request explorer and CSV export. |
 | **Limits & Forecast** | Claude and Codex subscription windows per account: used %, pace against an even spread, when the limit is hit at the current pace, a recent-rate forecast, typical use at reset, a daily budget for today and later days, the burn-up chart against the previous window, use per day, and reset history with API value per window and per 1 %. With two or more accounts of one provider, a combined forecast per weekly window answers whether all accounts together last: each account's share follows its plan (same plans count equally; Claude Pro, Max 5x and Max 20x count 1, 5 and 20), demand is how fast the accounts' use rises weighted by those shares, and the forecast drains the account that resets first. Without known plan ratios (an unknown plan, an undifferentiated Claude Max, or mixed Codex plans) no combined forecast is shown. |
 
 These pages are served by the **insights companion** (`server/`), a small Bun service that runs next to CLIProxyAPI. Every other CPAMC page works unchanged with or without it.
@@ -23,6 +23,27 @@ companion ──/v8/management/api-call─► CPA       (quota sampling, same co
 - **Usage feed.** The companion authenticates to CPA's RESP endpoint on the API port with the management key and subscribes to the `usage` channel. After every (re)connect it drains `/v8/management/observability/usage/queue`, so records produced while it was down are not lost if they are still within CPA's retention. Records are de-duplicated by id.
 - **Limit sampling.** Every `QUOTA_INTERVAL_SECONDS` it loads the auth files and reads each Claude and Codex OAuth account's quota windows using CPAMC's own provider code. A sample is stored when it changes, and at least hourly otherwise. Forecasts and budgets use the FinalToken algorithms (`src/features/insights/model/`).
 - **Cost** is an *API-equivalent value* at list prices (`src/features/insights/model/pricing.ts`), computed at query time, so price changes apply to history. A model without a price is shown as unpriced, never as free.
+
+## Who uses the limit
+
+Every usage record says who sent the request, so Analytics can group and filter by it. Pick the grouping under **Group by** (chart) or **Breakdown** (list), and click a breakdown row to filter everything else to it. Combine it with an account filter to see who used up that account.
+
+| Grouping | Where it comes from | Keep in mind |
+| --- | --- | --- |
+| **Client IP** | The client address CPA resolved for the request. | Behind a reverse proxy this is only the real client if CPA trusts that proxy. Several machines behind one NAT show as one IP. |
+| **Client** | The tool name from the User-Agent, without its version: `claude-cli`, `codex_cli_rs`, `opencode`… | Updates of one tool stay one group. The request explorer shows the full User-Agent on hover. |
+| **Session** | The conversation id CPA derives from the request (Claude Code and Codex session metadata, `X-Session-ID` headers, `prompt_cache_key` and similar). Shown by its first 8 characters. | Requests without one are grouped as *Unknown*. Sorting by tokens shows which conversations carry the largest context. |
+| **API key** | The client API key the request used, shown by the name you gave it (see below) or masked. | Only a fingerprint of the key is stored. |
+
+### Usage per project
+
+The project a request belongs to isn't part of the usage record. To see it anyway, give every project its own client API key:
+
+1. Add one key per project under **Config Panel → Client API Keys** and give each a name, for example the project name. Names are kept in your browser only, separately for each server, so name the keys in every browser you use. Analytics, the request explorer and the API-key breakdown then show the name instead of the masked key.
+2. Use that key in the project. Claude Code reads `env` from the project's `.claude/settings.local.json`: set the variable your setup already uses for the CPA key (`ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_API_KEY`) there. For Codex, use one profile per project whose provider reads a different `env_key`, or set the variable per directory (for example with direnv).
+3. In Analytics, group or break down by **API key**.
+
+Keep these keys out of version control: `.claude/settings.local.json` is meant to stay local.
 
 ## Requirements in CLIProxyAPI
 
