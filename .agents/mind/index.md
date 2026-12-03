@@ -13,6 +13,6 @@
 - Cost is an API-equivalent value at list prices; unpriced models are never shown as free.
 
 ## Table of Contents
-- `architecture.md` — 10 entries — companion design, feed, sampling, storage, discovery, formatting, release/install, GitHub mirror, demo, combined limits
-- `gotchas.md` — 10 entries — CPA usage-feed behavior, test-environment, browser-harness, packaging and Gitea mirror/Actions traps
+- `architecture.md` — 11 entries — companion design, feed, sampling, storage, discovery, formatting, release/install, GitHub mirror, demo, combined limits, IP/client/session/project usage
+- `gotchas.md` — 11 entries — CPA usage-feed behavior, test-environment, browser-harness, packaging and Gitea mirror/Actions traps
 - `attempts.md` — 1 entry — approaches tried and why they changed
