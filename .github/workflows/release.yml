@@ -43,9 +43,10 @@ jobs:
           set -euo pipefail
           current_tag="${GITHUB_REF_NAME}"
           previous_tag="$(git tag --list 'v*' --sort=-v:refname | grep -v "^${current_tag}$" | head -n 1 || true)"
-          : > release-notes.md
+          printf 'Based on CPAMC %s.\n\n' "$(tr -d '[:space:]' < CPAMC_VERSION)" > release-notes.md
           if [ -n "${previous_tag}" ]; then
-            git log --pretty=format:"- %h %s" "${previous_tag}..${current_tag}" >> release-notes.md
+            # First parent only: an upstream merge is one "Merge CPAMC vX" line, not every upstream commit.
+            git log --first-parent --pretty=format:"- %h %s" "${previous_tag}..${current_tag}" >> release-notes.md
           else
             # The history before the first tag is the upstream project's; don't list all of it.
             echo "First FinalProxyCenter release. Install and update: see docs/insights.md." >> release-notes.md

@@ -2627,6 +2627,9 @@
       "unknown": "Unknown",
       "unpriced_tokens": "{{count}} tokens without a price"
     },
+    "upstream": {
+      "based_on": "CPAMC {{version}} 기반"
+    },
     "dimension": {
       "model": "Model",
       "provider": "Provider",

@@ -46,6 +46,7 @@ import iconMinimax from '@/assets/icons/minimax.svg';
 import iconXiaomi from '@/assets/icons/xiaomi.svg';
 import iconStepfun from '@/assets/icons/stepfun.svg';
 import iconStepfunDark from '@/assets/icons/stepfun-dark.svg';
+import { CPAMC_VERSION } from '@/features/insights/upstream';
 import styles from './SystemPage.module.scss';
 
 const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: string }> = {
@@ -347,6 +348,11 @@ export function SystemPage() {
                 <div className={styles.tileLabel}>{t('footer.version')}</div>
               </div>
               <div className={styles.tileValue}>{appVersion}</div>
+              {CPAMC_VERSION && (
+                <div className={styles.tileSub}>
+                  {t('insights.upstream.based_on', { version: CPAMC_VERSION })}
+                </div>
+              )}
             </button>
 
             <div className={styles.infoTile}>

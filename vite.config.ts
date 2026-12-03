@@ -14,7 +14,10 @@ function getVersion(): string {
 
   // 2. Try git tag
   try {
-    const gitTag = execSync('git describe --tags --exact-match 2>/dev/null || git describe --tags 2>/dev/null || echo ""', { encoding: 'utf8' }).trim();
+    const gitTag = execSync('git describe --tags --exact-match 2>/dev/null || git describe --tags 2>/dev/null || echo ""', { encoding: 'utf8' })
+      .trim()
+      // Windows' shell echoes the quotes of `echo ""` literally.
+      .replace(/^""$/, '');
     if (gitTag) {
       return gitTag;
     }
@@ -44,7 +47,11 @@ export default defineConfig({
     })
   ],
   define: {
-    __APP_VERSION__: JSON.stringify(getVersion())
+    __APP_VERSION__: JSON.stringify(getVersion()),
+    // FinalProxyCenter: the CPAMC release this build is based on (docs/upstream.md).
+    __CPAMC_VERSION__: JSON.stringify(
+      fs.readFileSync(path.resolve(__dirname, 'CPAMC_VERSION'), 'utf8').trim()
+    )
   },
   resolve: {
     alias: {

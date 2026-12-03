@@ -7,7 +7,8 @@
 **Live usage, analytics and limit forecasts for CLI Proxy API, plus the full management center.**
 
 Final Factory's fork of [CLI Proxy API Management Center](https://github.com/router-for-me/Cli-Proxy-API-Management-Center) (CPAMC), the web panel for [CLI Proxy API](https://github.com/router-for-me/CLIProxyAPI).<br>
-It keeps every CPAMC page and adds Live, Analytics and Limits & Forecast, backed by a small companion service. CLI Proxy API itself stays unchanged.
+It keeps every CPAMC page and adds Live, Analytics and Limits & Forecast, backed by a small companion service. CLI Proxy API itself stays unchanged.<br>
+Based on CPAMC **v1.29.4** ([how we follow CPAMC](docs/upstream.md)).
 
 [![Backend: v8](https://img.shields.io/badge/Backend-v8-5865F2?style=flat-square)](https://github.com/router-for-me/CLIProxyAPI)
 [![Releases](https://img.shields.io/github/v/release/FinalFactory/FinalProxyCenter?style=flat-square&label=Release&color=0F766E)](https://github.com/FinalFactory/FinalProxyCenter/releases)
@@ -159,7 +160,7 @@ Upgrade the backend first and back up `config.yaml`. The backend returns the v8 
 
 ## Management pages
 
-The pages that come from CPAMC, unchanged. They use CPA's **v8 Management API** (`/v8/management`) and v8 configuration layout, with no v0 fallback.
+The pages that come from CPAMC, unchanged. The CPAMC release they come from is named at the top of this README and on the System page; if one of them misbehaves, see [Updating from CPAMC](docs/upstream.md). They use CPA's **v8 Management API** (`/v8/management`) and v8 configuration layout, with no v0 fallback.
 
 | Area | What you can do |
 | --- | --- |
@@ -192,6 +193,7 @@ bun run server:build   # the companion: dist-server/finalproxycenter-insights
 - Development happens on Final Factory's own Git server; this GitHub repository is a mirror of it.
 - A `vX.Y.Z` tag pushed there is mirrored here and triggers [the release workflow](.github/workflows/release.yml), which builds and publishes the release.
 - The version is injected at build time from `VERSION`, then git tags, then the package version, with `dev` as the final fallback.
+- FinalProxyCenter has its own version line, independent of CPAMC's. Release notes start with the CPAMC version the release is based on (`CPAMC_VERSION`).
 
 </details>
 
@@ -202,7 +204,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open `http://localhost:5173` and connect to your backend instance. To work on the new pages without a real CPA, use `bun run demo`.
+Open `http://localhost:5173` and connect to your backend instance. To work on the new pages without a real CPA, use `bun run demo`. To bring in a newer CPAMC release, follow [Updating from CPAMC](docs/upstream.md).
 
 **Built with** React 19 · TypeScript 6 · Vite 8 · Zustand · Axios · React Router 7 · Motion · CodeMirror 6 · SCSS Modules · i18next. The companion runs on Bun with SQLite.
 
